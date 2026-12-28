@@ -1,7 +1,7 @@
 import User from '../models/User.model.js';
 import jwt from 'jsonwebtoken';
 import { getGoogleClient } from '../config/google.config.js';
-import { use } from 'react';
+
 
 const setAuthCookie=async(res,userID)=>{
 const token =jwt.sign({userID},process.env.JWT_SECRET,{
@@ -26,7 +26,7 @@ export async function register(req,res){
     const {name,email,password}=req.body;
 
     if(!name || !email || !password){
-        res.status(400).json({
+        return res.status(400).json({
             message:"All fields are required!"
         })
     }
@@ -34,7 +34,7 @@ export async function register(req,res){
     const isAlreadyExists=await User.findOne({email:normalizedEmail});
 
     if(isAlreadyExists){
-        res.status(409).json({
+        return res.status(409).json({
             message:"User already exists!"
         })
     }
@@ -44,7 +44,7 @@ export async function register(req,res){
         passwordHash:password,
         isVerified:true
     });
-    setAuthCookie(res,user._id)
+    await setAuthCookie(res,user._id)
 
     return res.status(201).json({
       user: {
@@ -56,6 +56,7 @@ export async function register(req,res){
     });
 }
 catch(err){
+    console.error('REGISTER_ERROR:', err);
     return res.status(500).json({ message: 'Registration failed' });
 }
 }
