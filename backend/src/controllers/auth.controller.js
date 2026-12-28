@@ -1,62 +1,100 @@
-import User from '../models/User.model.js';
 import jwt from 'jsonwebtoken';
+import User from '../models/User.model.js';
 import { getGoogleClient } from '../config/google.config.js';
 
+const setAuthCookie = (res, userId) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is missing');
+  }
 
-const setAuthCookie=async(res,userID)=>{
-const token =jwt.sign({userID},process.env.JWT_SECRET,{
-    expiresIn:'7d'
-});
-res.cookie("token",token,{
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+    expiresIn: '7d',
+  });
+
+  res.cookie('token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
-});
-return token;
-}
+  });
 
-/**
- * -  METHOD:  POST
- * - ENDPOINT: /api/user/register
- */
+  return token;
+};
 
-export async function register(req,res){
-    try{
-    const {name,email,password}=req.body;
-
-    if(!name || !email || !password){
-        return res.status(400).json({
-            message:"All fields are required!"
-        })
+export async function googleAuth(req, res) {
+  try {
+    const { idToken } = req.body;
+    if (!idToken) {
+      return res.status(400).json({ message: 'ID token is required' });
     }
-    const normalizedEmail = email.toLowerCase().trim();
-    const isAlreadyExists=await User.findOne({email:normalizedEmail});
 
-    if(isAlreadyExists){
-        return res.status(409).json({
-            message:"User already exists!"
-        })
-    }
-    const user=await User.create({
-        name: name.trim(),
-        email:normalizedEmail,
-        passwordHash:password,
-        isVerified:true
+    const ticket = await getGoogleClient().verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
     });
-    await setAuthCookie(res,user._id)
 
-    return res.status(201).json({
+    const payload = ticket.getPayload();
+    if (!payload || !payload.sub || !payload.email || !payload.email_verified) {
+      return res.status(401).json({ message: 'Google account email not verified' });
+    }
+
+    const email = payload.email.toLowerCase().trim();
+    const googleId = payload.sub;
+
+    let user = await User.findOne({ $or: [{ googleId }, { email }] });
+
+    if (user) {
+      user.googleId = googleId;
+      user.name = payload.name || user.name;
+      user.avatar = payload.picture || user.avatar;
+      user.isVerified = true;
+      await user.save();
+    } else {
+      user = await User.create({
+        name: payload.name || email.split('@')[0],
+        email,
+        googleId,
+        avatar: payload.picture || null,
+        isVerified: true,
+      });
+    }
+
+    setAuthCookie(res, user._id);
+
+    return res.status(200).json({
       user: {
         id: user._id,
         name: user.name,
         email: user.email,
+        avatar: user.avatar,
         isVerified: user.isVerified,
       },
     });
+  } catch (err) {
+    console.error('GOOGLE_AUTH_ERROR:', err);
+    return res.status(401).json({ message: 'Invalid Google token' });
+  }
 }
-catch(err){
-    console.error('REGISTER_ERROR:', err);
-    return res.status(500).json({ message: 'Registration failed' });
+
+export async function getCurrentUser(req, res) {
+  try {
+    const user = await User.findById(req.userId).select('name email avatar isVerified');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    return res.status(200).json({ user });
+  } catch (err) {
+    console.error('GET_ME_ERROR:', err);
+    return res.status(500).json({ message: 'Failed to load user' });
+  }
 }
+
+export async function logout(req, res) {
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  });
+
+  return res.status(200).json({ message: 'Logged out' });
 }
