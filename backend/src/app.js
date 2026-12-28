@@ -1,10 +1,12 @@
 import express from 'express';
-import authRoute  from './routes/auth.route.js';
-const app=express();
+import cookieParser from 'cookie-parser';
+import authRoute from './routes/auth.route.js';
+const app = express();
 
 
 //middleares
 app.use(express.json());
-app.use('/api/user',authRoute);
+app.use(cookieParser());
+app.use('/api/user', authRoute);
 
 export default app;
