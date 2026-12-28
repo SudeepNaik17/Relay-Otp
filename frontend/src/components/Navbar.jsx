@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, Radio, X } from 'lucide-react';
+import { Loader2, Menu, Radio, X } from 'lucide-react';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { id: 'about', label: 'About' },
 ];
 
-export default function Navbar({ activeSection, onNavigate, user, onOpenAuth }) {
+export default function Navbar({ activeSection, onNavigate, user, authChecking = false, onOpenAuth }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNav = (id) => {
@@ -47,7 +47,12 @@ export default function Navbar({ activeSection, onNavigate, user, onOpenAuth }) 
         </nav>
 
         <div className="nav-actions">
-          {user ? (
+          {authChecking && !user ? (
+            <button type="button" className="btn-secondary btn-sm" disabled>
+              <Loader2 size={14} className="spin" />
+              <span>Checking...</span>
+            </button>
+          ) : user ? (
             <button type="button" className="user-pill" onClick={onOpenAuth}>
               {user.avatar ? (
                 <img

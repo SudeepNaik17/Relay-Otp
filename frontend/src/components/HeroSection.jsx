@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Loader2,
   Mail,
   ShieldCheck,
   Smartphone,
@@ -54,6 +55,7 @@ await sendOtpEmail("dev@company.com", "482910");
 
 export default function HeroSection({
   user,
+  authChecking = false,
   authLoading,
   authError,
   onGoogleToken,
@@ -86,7 +88,12 @@ export default function HeroSection({
           </p>
 
           <div className="hero-cta-group">
-            {user ? (
+            {authChecking && !user ? (
+              <button type="button" className="btn-secondary" disabled>
+                <Loader2 size={16} className="spin" />
+                <span>Checking session...</span>
+              </button>
+            ) : user ? (
               <button type="button" className="btn-primary" onClick={onOpenAuth}>
                 <CheckCircle2 size={17} />
                 <span>Signed in as {user.name?.split(' ')[0] || 'Developer'}</span>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   CheckCircle2,
+  Loader2,
   Lock,
   LogOut,
   ShieldCheck,
@@ -14,6 +15,7 @@ export default function AuthModal({
   open,
   onClose,
   user,
+  authChecking = false,
   authLoading,
   authError,
   onGoogleToken,
@@ -48,7 +50,17 @@ export default function AuthModal({
           <X size={18} />
         </button>
 
-        {user ? (
+        {authChecking && !user ? (
+          <div className="auth-signin">
+            <div className="brand-icon brand-icon-lg" aria-hidden="true">
+              <Loader2 size={22} className="spin" />
+            </div>
+            <h2 id="auth-modal-title" className="modal-title">Checking session...</h2>
+            <p className="modal-subtitle">
+              Verifying your existing login cookie with <code>GET /api/user/me</code>.
+            </p>
+          </div>
+        ) : user ? (
           <div className="auth-profile">
             <div className="badge-pill badge-emerald">
               <CheckCircle2 size={14} />

@@ -20,6 +20,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState(getInitialSection);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
@@ -34,6 +35,10 @@ export default function App() {
         }
       } catch {
         // Silently stay signed out when unauthenticated or backend isn't running yet
+      } finally {
+        if (active) {
+          setAuthChecking(false);
+        }
       }
     })();
     return () => {
@@ -91,16 +96,37 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenAuth = useCallback(async () => {
+    setAuthError('');
+    // If already known to be signed in, show the account modal immediately
+    if (user) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    // Re-check the httpOnly session cookie before showing Google Sign-In
+    setAuthChecking(true);
+    setAuthModalOpen(true);
+    try {
+      const data = await getCurrentUser();
+      if (data?.user) {
+        setUser(data.user);
+      }
+    } catch {
+      // Not authenticated (or cookie invalid); modal will display Google Sign-In
+    } finally {
+      setAuthChecking(false);
+    }
+  }, [user]);
+
   return (
     <div className="app-shell">
       <Navbar
         activeSection={activeSection}
         onNavigate={navigate}
         user={user}
-        onOpenAuth={() => {
-          setAuthError('');
-          setAuthModalOpen(true);
-        }}
+        authChecking={authChecking}
+        onOpenAuth={handleOpenAuth}
       />
 
       <main className="main-content">
@@ -108,28 +134,29 @@ export default function App() {
           <>
             <HeroSection
               user={user}
+              authChecking={authChecking}
               authLoading={authLoading}
               authError={authError}
               onGoogleToken={handleGoogleToken}
               onAuthError={handleAuthError}
               onNavigate={navigate}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={handleOpenAuth}
             />
             <HowItWorks onNavigate={navigate} />
           </>
         )}
 
         {activeSection === 'docs' && (
-          <DocsSection onOpenAuth={() => setAuthModalOpen(true)} />
+          <DocsSection onOpenAuth={handleOpenAuth} />
         )}
 
         {activeSection === 'support' && (
-          <SupportSection user={user} onOpenAuth={() => setAuthModalOpen(true)} />
+          <SupportSection user={user} onOpenAuth={handleOpenAuth} />
         )}
 
         {activeSection === 'about' && (
           <AboutSection
-            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenAuth={handleOpenAuth}
             onNavigate={navigate}
           />
         )}
@@ -137,13 +164,14 @@ export default function App() {
 
       <Footer
         onNavigate={navigate}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={handleOpenAuth}
       />
 
       <AuthModal
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         user={user}
+        authChecking={authChecking}
         authLoading={authLoading}
         authError={authError}
         onGoogleToken={handleGoogleToken}
