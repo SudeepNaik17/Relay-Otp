@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Overview from './pages/Overview';
 import Projects from './pages/Projects';
+import ProjectDetail from './pages/ProjectDetail';
 import Devices from './pages/Devices';
 import ApiKeys from './pages/ApiKeys';
 import OtpTester from './pages/OtpTester';
@@ -53,8 +54,10 @@ export default function App() {
               >
                 <Route path="/overview" element={<Overview />} />
                 <Route path="/projects" element={<Projects />} />
+                <Route path="/projects/:projectId" element={<ProjectDetail />} />
                 <Route path="/devices" element={<Devices />} />
-                <Route path="/keys" element={<ApiKeys />} />
+                <Route path="/api-keys" element={<ApiKeys />} />
+                <Route path="/keys" element={<Navigate to="/api-keys" replace />} />
                 <Route path="/tester" element={<OtpTester />} />
               </Route>
 

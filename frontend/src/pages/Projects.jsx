@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   CheckCircle2,
   FolderKanban,
   Loader2,
@@ -22,6 +24,7 @@ export default function Projects() {
     setSelectedProjectId,
   } = useDashboard();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
@@ -45,12 +48,18 @@ export default function Projects() {
       if (created) {
         setSelectedProjectId(getEntityId(created));
       }
-      toast.success('Project created', slug ? `Slug: ${slug}` : 'Ready for API keys.');
+      toast.success('Project created', slug ? `Slug: ${slug}` : 'Project created successfully.');
     } catch (err) {
       toast.error(err, 'Could not create project');
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleOpenProject = (project) => {
+    const id = getEntityId(project);
+    setSelectedProjectId(id);
+    navigate(`/projects/${id}`);
   };
 
   return (
@@ -60,7 +69,7 @@ export default function Projects() {
           <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">Projects</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">Projects</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Select an active project to manage its API keys and test OTP delivery.
+            Create projects to organize your applications. Open a project to manage its API keys.
           </p>
         </div>
 
@@ -91,7 +100,7 @@ export default function Projects() {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <span>
-              Latest project created with auto-generated slug:{' '}
+              Project created with auto-generated slug:{' '}
               <code className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-emerald-300">
                 {lastCreatedSlug}
               </code>
@@ -125,7 +134,8 @@ export default function Projects() {
           </div>
           <h3 className="mt-4 text-sm font-semibold text-zinc-200">No active projects yet</h3>
           <p className="mt-1 max-w-sm text-xs text-zinc-500">
-            Create your first project to organize live OTP API keys for your application.
+            Create your first project. API keys are managed separately inside each project&apos;s
+            detail view.
           </p>
           <button
             type="button"
@@ -145,10 +155,7 @@ export default function Projects() {
               <button
                 key={id}
                 type="button"
-                onClick={() => {
-                  setSelectedProjectId(id);
-                  toast.info('Active project changed', `Selected ${project.name}`);
-                }}
+                onClick={() => handleOpenProject(project)}
                 className={`group flex flex-col justify-between rounded-2xl border p-5 text-left transition ${
                   isSelected
                     ? 'border-emerald-500/45 bg-emerald-500/[0.06] ring-1 ring-emerald-500/20'
@@ -173,14 +180,10 @@ export default function Projects() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs">
                   <span className="text-zinc-500">Created {formatDate(project.createdAt)}</span>
-                  {isSelected ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Active
-                    </span>
-                  ) : (
-                    <span className="text-zinc-500 group-hover:text-zinc-300">Select →</span>
-                  )}
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition group-hover:translate-x-0.5">
+                    <span>Open</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
                 </div>
               </button>
             );
@@ -188,7 +191,7 @@ export default function Projects() {
         </div>
       )}
 
-      {/* Create Project Modal */}
+      {/* Create Project Modal (Strictly Project-Only — No Device or API Key) */}
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -211,7 +214,8 @@ export default function Projects() {
               </button>
             </div>
             <p className="mt-1 text-xs text-zinc-400">
-              A unique URL-safe slug will be auto-generated on the backend.
+              Creates a standalone live project with an auto-generated slug. You can generate API
+              keys inside the project afterwards.
             </p>
 
             <form onSubmit={handleCreate} className="mt-5 space-y-4">

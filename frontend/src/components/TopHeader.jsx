@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext';
 
 export default function TopHeader({ onOpenMenu }) {
   const { user, logout, authBusy } = useAuth();
-  const { anyDeviceOnline, onlineDevicesCount, selectedProject } = useDashboard();
+  const { anyDeviceOnline, onlineDevicesCount, selectedProject, selectedProjectId } = useDashboard();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -55,9 +55,9 @@ export default function TopHeader({ onOpenMenu }) {
 
         {selectedProject && (
           <Link
-            to="/projects"
+            to={`/projects/${selectedProjectId}`}
             className="hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 md:inline-flex"
-            title="Active project"
+            title="Open active project"
           >
             <FolderKanban className="h-3.5 w-3.5 text-zinc-400" />
             <span className="max-w-[140px] truncate font-medium">{selectedProject.name}</span>

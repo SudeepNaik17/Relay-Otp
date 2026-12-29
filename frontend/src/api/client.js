@@ -1,24 +1,35 @@
 // If VITE_API_BASE_URL is set, use it directly.
 // Otherwise stay same-origin so Vite's /api proxy handles cookies cleanly in dev without CORS issues.
 const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const RAW_WS_BASE = (import.meta.env.VITE_WS_BASE_URL || '').trim().replace(/\/+$/, '');
 export const API_BASE_URL = RAW_BASE;
 export const DISPLAY_API_BASE = RAW_BASE || 'http://localhost:3001';
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
+export function getWsBaseUrl() {
+  return (RAW_WS_BASE || RAW_BASE || 'http://localhost:3001')
+    .replace(/^http/i, 'ws')
+    .replace(/\/+$/, '');
+}
+
+export function getWebSocketUrl() {
+  return `${getWsBaseUrl()}/ws/sms-device`;
+}
+
 export function getWebSocketEndpoint() {
-  if (RAW_BASE) {
-    const wsBase = RAW_BASE.replace(/^http/i, 'ws');
-    return `${wsBase}/ws/sms-device?key=<DEVICE_KEY>`;
-  }
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}/ws/sms-device?key=<DEVICE_KEY>`;
+  return `${getWebSocketUrl()}?key=<DEVICE_KEY>`;
 }
 
 export function getDisplayWsHost() {
-  if (RAW_BASE) {
-    return RAW_BASE.replace(/^https?:\/\//i, '');
-  }
-  return window.location.host;
+  return getWsBaseUrl().replace(/^wss?:\/\//i, '');
+}
+
+export function buildDeviceQrPayload(deviceKey) {
+  return JSON.stringify({
+    v: 1,
+    wsUrl: getWebSocketUrl(),
+    key: deviceKey,
+  });
 }
 
 export const STATUS_ERROR_HINTS = {

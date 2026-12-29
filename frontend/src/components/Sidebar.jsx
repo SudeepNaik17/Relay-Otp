@@ -15,7 +15,7 @@ const NAV_LINKS = [
   { to: '/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/devices', label: 'Devices (Android Relay)', icon: Smartphone },
-  { to: '/keys', label: 'API Keys', icon: KeyRound },
+  { to: '/api-keys', label: 'API Keys', icon: KeyRound },
   { to: '/tester', label: 'OTP Tester', icon: FlaskConical },
   { to: '/docs', label: 'Docs', icon: BookOpen },
 ];

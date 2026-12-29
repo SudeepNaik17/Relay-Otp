@@ -66,9 +66,9 @@ export default function Overview() {
     {
       done: (activeKeysCount || 0) > 0,
       title: 'Generate a live API key',
-      desc: 'Create an rly_live_... key for x-api-key authentication.',
-      to: '/keys',
-      cta: 'Manage Keys',
+      desc: 'Create an rly_live_... key inside your project.',
+      to: selectedProjectId ? `/projects/${selectedProjectId}` : '/projects',
+      cta: selectedProjectId ? 'Open Project' : 'Go to Projects',
     },
     {
       done: false,
@@ -244,7 +244,7 @@ export default function Overview() {
               return (
                 <Link
                   key={id}
-                  to="/keys"
+                  to={`/projects/${id}`}
                   className={`rounded-xl border p-4 transition ${
                     isSelected
                       ? 'border-emerald-500/40 bg-emerald-500/5'

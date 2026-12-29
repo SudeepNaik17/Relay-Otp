@@ -5,13 +5,14 @@ import {
   Download,
   Loader2,
   Plus,
+  QrCode,
   RefreshCw,
   Smartphone,
   Wifi,
   X,
 } from 'lucide-react';
 import { devicesApi, getWebSocketEndpoint } from '../api/client';
-import OneTimeSecretModal from '../components/OneTimeSecretModal';
+import DeviceQrPairingModal from '../components/DeviceQrPairingModal';
 import { getEntityId, useDashboard } from '../context/DashboardContext';
 import { useToast } from '../context/ToastContext';
 import { formatDateTime, formatRelativeTime } from '../utils/format';
@@ -24,7 +25,7 @@ export default function Devices() {
   const [label, setLabel] = useState('');
   const [pairing, setPairing] = useState(false);
   const [togglingId, setTogglingId] = useState('');
-  const [secretData, setSecretData] = useState(null);
+  const [pairingResult, setPairingResult] = useState(null);
   const [wsCopied, setWsCopied] = useState(false);
 
   const wsUrl = getWebSocketEndpoint();
@@ -46,13 +47,13 @@ export default function Devices() {
       const data = await devicesApi.pair(deviceLabel);
       setPairOpen(false);
       setLabel('');
-      setSecretData({
+      setPairingResult({
         label: data?.device?.label || deviceLabel,
         prefix: data?.device?.prefix,
-        secret: data?.deviceKey,
+        deviceKey: data?.deviceKey,
       });
       await refreshDevices({ silent: true });
-      toast.success('Device paired', 'Copy your one-time device key now.');
+      toast.success('Device paired', 'Scan the QR code with your Android Relay app.');
     } catch (err) {
       toast.error(err, 'Failed to pair device');
     } finally {
@@ -99,7 +100,7 @@ export default function Devices() {
             Devices (Android Relay)
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Pair Android phones and monitor live WebSocket connectivity (auto-refreshes every 5s).
+            Pair and manage standalone Android SMS relay phones. Auto-refreshes every 5 seconds.
           </p>
         </div>
 
@@ -131,16 +132,22 @@ export default function Devices() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
               <Wifi className="h-3.5 w-3.5" />
-              <span>Connection Gate &amp; Pairing</span>
+              <span>QR Pairing &amp; WebSocket Endpoint</span>
             </div>
             <h2 className="text-base font-semibold text-zinc-100">
               Connect your Android Relay APK
             </h2>
             <ol className="space-y-1.5 text-xs leading-relaxed text-zinc-400">
-              <li>1. Click <strong className="text-zinc-200">Pair New Device</strong> to generate a one-time <code className="text-zinc-200">rly_dev_...</code> key.</li>
+              <li>
+                1. Click <strong className="text-zinc-200">Pair New Device</strong> to display a
+                scannable QR code (no manual key typing needed).
+              </li>
               <li>2. Install the Relay-Otp Android APK on a phone with an active SIM card.</li>
-              <li>3. Paste the device key into the app and connect to the WebSocket endpoint below.</li>
-              <li>4. Once the phone connects, its status turns <span className="text-emerald-400">Online</span> within 5 seconds and unlocks API key generation.</li>
+              <li>3. Scan the QR code from the app to link directly over WebSocket.</li>
+              <li>
+                4. Status flips to <span className="text-emerald-400">Online</span> automatically
+                within 5 seconds once connected.
+              </li>
             </ol>
           </div>
 
@@ -173,7 +180,11 @@ export default function Devices() {
               onClick={handleCopyWs}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
             >
-              {wsCopied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              {wsCopied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               <span>{wsCopied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
@@ -291,7 +302,7 @@ export default function Devices() {
         </div>
       )}
 
-      {/* Pair New Device Modal */}
+      {/* Pair New Device Modal (Strictly Device-Only — No Project or API Key) */}
       {pairOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -304,7 +315,12 @@ export default function Devices() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-100">Pair New Android Device</h2>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/15 text-emerald-400">
+                  <QrCode className="h-4 w-4" />
+                </div>
+                <h2 className="text-lg font-semibold text-zinc-100">Pair New Android Device</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setPairOpen(false)}
@@ -313,9 +329,9 @@ export default function Devices() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-400">
-              Give this relay phone a recognizable label. A one-time <code>rly_dev_...</code> key
-              will be generated immediately.
+            <p className="mt-2 text-xs text-zinc-400">
+              Give this relay phone a label. You&apos;ll get a scannable QR code to link the
+              Android Relay app directly.
             </p>
 
             <form onSubmit={handlePair} className="mt-5 space-y-4">
@@ -333,7 +349,7 @@ export default function Devices() {
                   required
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder="e.g. Pixel 7 Office SIM"
+                  placeholder="e.g. redmik50i"
                   className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
                 />
               </div>
@@ -353,7 +369,7 @@ export default function Devices() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60"
                 >
                   {pairing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Pair Device</span>
+                  <span>Generate Pairing QR</span>
                 </button>
               </div>
             </form>
@@ -361,18 +377,13 @@ export default function Devices() {
         </div>
       )}
 
-      {/* One-time Device Key Secret Modal */}
-      <OneTimeSecretModal
-        open={Boolean(secretData?.secret)}
-        onClose={() => setSecretData(null)}
-        title="Device Paired Successfully"
-        label={secretData?.label ? `Device: ${secretData.label}` : undefined}
-        secret={secretData?.secret}
-        warning="This device key is only shown once. Paste it into your Android Relay app."
-        extraMeta={[
-          { key: 'Key Prefix', value: secretData?.prefix || '—' },
-          { key: 'WebSocket URL', value: wsUrl },
-        ]}
+      {/* QR Code Pairing Modal */}
+      <DeviceQrPairingModal
+        open={Boolean(pairingResult?.deviceKey)}
+        onClose={() => setPairingResult(null)}
+        deviceLabel={pairingResult?.label}
+        prefix={pairingResult?.prefix}
+        deviceKey={pairingResult?.deviceKey}
       />
     </div>
   );
