@@ -34,11 +34,17 @@ export default function Devices() {
 
   useEffect(() => {
     refreshDevices({ silent: false });
+    const pollMs = pairingResult?.id ? 2_000 : 5_000;
     const interval = setInterval(() => {
       refreshDevices({ silent: true });
-    }, 5_000);
+    }, pollMs);
     return () => clearInterval(interval);
-  }, [refreshDevices]);
+  }, [refreshDevices, pairingResult?.id]);
+
+  const pairedDeviceDoc = pairingResult?.id
+    ? devices.find((d) => getEntityId(d) === pairingResult.id)
+    : null;
+  const isPairedConnected = Boolean(pairedDeviceDoc?.isOnline);
 
   const handlePair = async (e) => {
     e.preventDefault();
@@ -49,6 +55,7 @@ export default function Devices() {
       setPairOpen(false);
       setLabel('');
       setPairingResult({
+        id: data?.device?.id || data?.device?._id || '',
         label: data?.device?.label || deviceLabel,
         prefix: data?.device?.prefix,
         deviceKey: data?.deviceKey,
@@ -379,9 +386,11 @@ export default function Devices() {
       <DeviceQrPairingModal
         open={Boolean(pairingResult?.deviceKey)}
         onClose={() => setPairingResult(null)}
+        deviceId={pairingResult?.id}
         deviceLabel={pairingResult?.label}
         prefix={pairingResult?.prefix}
         deviceKey={pairingResult?.deviceKey}
+        isConnected={isPairedConnected}
       />
     </div>
   );

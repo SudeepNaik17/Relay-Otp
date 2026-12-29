@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import { requireApiKey } from '../middlewares/apiKey.middleware.js';
-import { sendOtp, verifyOtp, getOtpStatus } from '../controllers/otp.controller.js';
+import { requireApiKey, requireApiKeyAllowOffline } from '../middlewares/apiKey.middleware.js';
+import { sendOtp, verifyOtp, getOtpStatus, getRelayStatus } from '../controllers/otp.controller.js';
 
 const otpRoute = Router();
 
-otpRoute.use(requireApiKey);
-
-otpRoute.post('/send', sendOtp);
-otpRoute.post('/verify', verifyOtp);
-otpRoute.get('/status', getOtpStatus);
+otpRoute.get('/relay-status', requireApiKeyAllowOffline, getRelayStatus);
+otpRoute.post('/send', requireApiKey, sendOtp);
+otpRoute.post('/verify', requireApiKeyAllowOffline, verifyOtp);
+otpRoute.get('/status', requireApiKeyAllowOffline, getOtpStatus);
 
 export default otpRoute;

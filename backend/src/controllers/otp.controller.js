@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getRedis } from '../config/redis.config.js';
 import { getDeviceSocket } from '../ws/smsRelay.ws.js';
+import SmsDevice from '../models/smsDevice.model.js';
 
 function hashOtp(phone, otp) {
   const pepper = process.env.OTP_PEPPER || '';
@@ -144,5 +145,36 @@ export async function getOtpStatus(req, res) {
     });
   } catch {
     return res.status(500).json({ error: 'Failed to read OTP status' });
+  }
+}
+
+export async function getRelayStatus(req, res) {
+  try {
+    const devices = await SmsDevice.find({ userId: req.apiKey.userId })
+      .select('label lastSeenAt isActive isOnline')
+      .sort({ isOnline: -1, lastSeenAt: -1 });
+
+    const sanitized = devices.map((device) => ({
+      deviceId: String(device._id),
+      label: device.label,
+      lastSeenAt: device.lastSeenAt || null,
+      isActive: Boolean(device.isActive),
+      isOnline: Boolean(device.isOnline),
+    }));
+
+    const onlineCount = sanitized.filter((d) => d.isOnline).length;
+
+    return res.status(200).json({
+      online: onlineCount > 0,
+      onlineCount,
+      devices: sanitized.map(({ deviceId, label, lastSeenAt, isActive }) => ({
+        deviceId,
+        label,
+        lastSeenAt,
+        isActive,
+      })),
+    });
+  } catch {
+    return res.status(500).json({ error: 'Failed to fetch relay status' });
   }
 }

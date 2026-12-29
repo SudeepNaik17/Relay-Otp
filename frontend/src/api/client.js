@@ -187,6 +187,50 @@ export const devicesApi = {
     }),
 };
 
+export async function otpRawRequest(path, { apiKey, method = 'GET', body } = {}) {
+  const start = performance.now();
+  const url = `${API_BASE_URL}${path}`;
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(apiKey ? { 'x-api-key': apiKey.trim() } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    const latencyMs = Math.round(performance.now() - start);
+    return {
+      ok: false,
+      status: 0,
+      statusText: 'Network Error',
+      latencyMs,
+      headers: {},
+      data: {
+        error: `Network error reaching ${API_BASE_URL || 'the backend proxy'}. Verify the server is running.`,
+      },
+    };
+  }
+
+  const latencyMs = Math.round(performance.now() - start);
+  const data = await parseResponse(res);
+  const headers = {};
+  res.headers.forEach((value, key) => {
+    headers[key] = value;
+  });
+
+  return {
+    ok: res.ok,
+    status: res.status,
+    statusText: res.statusText || (res.ok ? 'OK' : 'Error'),
+    latencyMs,
+    headers,
+    data,
+  };
+}
+
 export const otpApi = {
   send: (apiKey, { phone, ttlSeconds, template }) =>
     otpFetch('/api/v1/otp/send', {
@@ -202,6 +246,33 @@ export const otpApi = {
     }),
   status: (apiKey, phone) =>
     otpFetch(`/api/v1/otp/status?phone=${encodeURIComponent(phone)}`, {
+      apiKey,
+      method: 'GET',
+    }),
+  relayStatus: (apiKey) =>
+    otpFetch('/api/v1/otp/relay-status', {
+      apiKey,
+      method: 'GET',
+    }),
+  sendRaw: (apiKey, { phone, ttlSeconds, template }) =>
+    otpRawRequest('/api/v1/otp/send', {
+      apiKey,
+      method: 'POST',
+      body: { phone, ttlSeconds, template },
+    }),
+  verifyRaw: (apiKey, { phone, otp }) =>
+    otpRawRequest('/api/v1/otp/verify', {
+      apiKey,
+      method: 'POST',
+      body: { phone, otp },
+    }),
+  statusRaw: (apiKey, phone) =>
+    otpRawRequest(`/api/v1/otp/status?phone=${encodeURIComponent(phone)}`, {
+      apiKey,
+      method: 'GET',
+    }),
+  relayStatusRaw: (apiKey) =>
+    otpRawRequest('/api/v1/otp/relay-status', {
       apiKey,
       method: 'GET',
     }),
