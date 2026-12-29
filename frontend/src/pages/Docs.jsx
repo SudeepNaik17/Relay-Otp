@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Copy, Download, Menu, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Download, Menu, X } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
 import { DISPLAY_API_BASE } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_OTP_TEMPLATE } from '../utils/format';
 
 const PROD_WS_URL = 'wss://relay-otp.onrender.com/ws/sms-device';
+
+const LANGUAGES = [
+  { id: 'curl', label: 'cURL', ext: 'bash' },
+  { id: 'node', label: 'Node.js', ext: 'js' },
+  { id: 'python', label: 'Python', ext: 'py' },
+  { id: 'java', label: 'Java', ext: 'java' },
+  { id: 'go', label: 'Go', ext: 'go' },
+];
 
 const DOC_NAV = [
   {
@@ -50,7 +58,188 @@ const ERROR_ROWS = [
   { code: '503', name: 'Service Unavailable', cause: 'No open Android relay WebSocket socket available on /send.' },
 ];
 
-function StaticSnippet({ label, code }) {
+function buildSnippets(base) {
+  return {
+    relayStatus: {
+      curl: `curl "${base}/api/v1/otp/relay-status" \\
+  -H "x-api-key: rly_live_••••••••••••"`,
+      node: `const res = await fetch('${base}/api/v1/otp/relay-status', {
+  headers: { 'x-api-key': process.env.RELAY_API_KEY },
+});
+const data = await res.json();
+console.log(data);`,
+      python: `import os, requests
+
+res = requests.get(
+    "${base}/api/v1/otp/relay-status",
+    headers={"x-api-key": os.environ["RELAY_API_KEY"]},
+)
+print(res.json())`,
+      java: `HttpClient client = HttpClient.newHttpClient();
+HttpRequest req = HttpRequest.newBuilder()
+    .uri(URI.create("${base}/api/v1/otp/relay-status"))
+    .header("x-api-key", System.getenv("RELAY_API_KEY"))
+    .GET()
+    .build();
+HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+System.out.println(res.body());`,
+      go: `req, _ := http.NewRequest("GET", "${base}/api/v1/otp/relay-status", nil)
+req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
+res, _ := http.DefaultClient.Do(req)
+defer res.Body.Close()
+body, _ := io.ReadAll(res.Body)
+fmt.Println(string(body))`,
+    },
+    send: {
+      curl: `curl -X POST "${base}/api/v1/otp/send" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: rly_live_••••••••••••" \\
+  -d '{
+    "phone": "+919876543210",
+    "ttlSeconds": 300,
+    "template": "${DEFAULT_OTP_TEMPLATE}"
+  }'`,
+      node: `const res = await fetch('${base}/api/v1/otp/send', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': process.env.RELAY_API_KEY,
+  },
+  body: JSON.stringify({
+    phone: '+919876543210',
+    ttlSeconds: 300,
+    template: '${DEFAULT_OTP_TEMPLATE}',
+  }),
+});
+const data = await res.json();
+console.log(data);`,
+      python: `import os, requests
+
+res = requests.post(
+    "${base}/api/v1/otp/send",
+    headers={
+        "Content-Type": "application/json",
+        "x-api-key": os.environ["RELAY_API_KEY"],
+    },
+    json={
+        "phone": "+919876543210",
+        "ttlSeconds": 300,
+        "template": "${DEFAULT_OTP_TEMPLATE}",
+    },
+)
+print(res.status_code, res.json())`,
+      java: `String json = """
+    {
+      "phone": "+919876543210",
+      "ttlSeconds": 300,
+      "template": "${DEFAULT_OTP_TEMPLATE}"
+    }
+    """;
+HttpClient client = HttpClient.newHttpClient();
+HttpRequest req = HttpRequest.newBuilder()
+    .uri(URI.create("${base}/api/v1/otp/send"))
+    .header("Content-Type", "application/json")
+    .header("x-api-key", System.getenv("RELAY_API_KEY"))
+    .POST(HttpRequest.BodyPublishers.ofString(json))
+    .build();
+HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+System.out.println(res.body());`,
+      go: `payload := []byte(\`{"phone":"+919876543210","ttlSeconds":300,"template":"${DEFAULT_OTP_TEMPLATE}"}\`)
+req, _ := http.NewRequest("POST", "${base}/api/v1/otp/send", bytes.NewBuffer(payload))
+req.Header.Set("Content-Type", "application/json")
+req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
+res, _ := http.DefaultClient.Do(req)
+defer res.Body.Close()
+body, _ := io.ReadAll(res.Body)
+fmt.Println(string(body))`,
+    },
+    verify: {
+      curl: `curl -X POST "${base}/api/v1/otp/verify" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: rly_live_••••••••••••" \\
+  -d '{
+    "phone": "+919876543210",
+    "otp": "482910"
+  }'`,
+      node: `const res = await fetch('${base}/api/v1/otp/verify', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': process.env.RELAY_API_KEY,
+  },
+  body: JSON.stringify({
+    phone: '+919876543210',
+    otp: '482910',
+  }),
+});
+const data = await res.json();
+console.log(data);`,
+      python: `import os, requests
+
+res = requests.post(
+    "${base}/api/v1/otp/verify",
+    headers={
+        "Content-Type": "application/json",
+        "x-api-key": os.environ["RELAY_API_KEY"],
+    },
+    json={"phone": "+919876543210", "otp": "482910"},
+)
+print(res.json())`,
+      java: `String json = "{\\"phone\\":\\"+919876543210\\",\\"otp\\":\\"482910\\"}";
+HttpClient client = HttpClient.newHttpClient();
+HttpRequest req = HttpRequest.newBuilder()
+    .uri(URI.create("${base}/api/v1/otp/verify"))
+    .header("Content-Type", "application/json")
+    .header("x-api-key", System.getenv("RELAY_API_KEY"))
+    .POST(HttpRequest.BodyPublishers.ofString(json))
+    .build();
+HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+System.out.println(res.body());`,
+      go: `payload := []byte(\`{"phone":"+919876543210","otp":"482910"}\`)
+req, _ := http.NewRequest("POST", "${base}/api/v1/otp/verify", bytes.NewBuffer(payload))
+req.Header.Set("Content-Type", "application/json")
+req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
+res, _ := http.DefaultClient.Do(req)
+defer res.Body.Close()
+body, _ := io.ReadAll(res.Body)
+fmt.Println(string(body))`,
+    },
+    status: {
+      curl: `curl "${base}/api/v1/otp/status?phone=%2B919876543210" \\
+  -H "x-api-key: rly_live_••••••••••••"`,
+      node: `const phone = encodeURIComponent('+919876543210');
+const res = await fetch(\`${base}/api/v1/otp/status?phone=\${phone}\`, {
+  headers: { 'x-api-key': process.env.RELAY_API_KEY },
+});
+const data = await res.json();
+console.log(data);`,
+      python: `import os, requests
+
+res = requests.get(
+    "${base}/api/v1/otp/status",
+    params={"phone": "+919876543210"},
+    headers={"x-api-key": os.environ["RELAY_API_KEY"]},
+)
+print(res.json())`,
+      java: `HttpClient client = HttpClient.newHttpClient();
+HttpRequest req = HttpRequest.newBuilder()
+    .uri(URI.create("${base}/api/v1/otp/status?phone=%2B919876543210"))
+    .header("x-api-key", System.getenv("RELAY_API_KEY"))
+    .GET()
+    .build();
+HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+System.out.println(res.body());`,
+      go: `req, _ := http.NewRequest("GET", "${base}/api/v1/otp/status?phone=%2B919876543210", nil)
+req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
+res, _ := http.DefaultClient.Do(req)
+defer res.Body.Close()
+body, _ := io.ReadAll(res.Body)
+fmt.Println(string(body))`,
+    },
+  };
+}
+
+function DarkCodeBlock({ label, code, language, onLanguageChange }) {
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
@@ -64,20 +253,42 @@ function StaticSnippet({ label, code }) {
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-md border border-[#E4E4E7] bg-[#FAFAFA]">
-      <div className="flex items-center justify-between border-b border-[#E4E4E7] px-3.5 py-1.5">
-        <span className="font-mono text-[11px] text-[#71717A]">{label}</span>
-        <button
-          type="button"
-          onClick={onCopy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[#52525B] transition hover:bg-[#E4E4E7]/60 hover:text-[#111111]"
-        >
-          {copied ? <Check className="h-3 w-3 text-[#0F766E]" /> : <Copy className="h-3 w-3" />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
-        </button>
+    <div className="my-4 min-w-0 max-w-full overflow-hidden rounded-lg border border-[#1E232A] bg-[#0B0D10] text-zinc-100">
+      <div className="flex h-10 items-center justify-between gap-2 border-b border-white/10 bg-[#12151B] px-3.5">
+        <span className="truncate font-mono text-[11.5px] text-zinc-400">{label}</span>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {language && onLanguageChange && (
+            <div className="relative">
+              <select
+                value={language}
+                onChange={(e) => onLanguageChange(e.target.value)}
+                aria-label="Select code language"
+                className="appearance-none rounded-md border border-white/15 bg-[#1B1F27] py-1 pl-2.5 pr-7 font-mono text-[11px] font-medium text-zinc-100 outline-none transition hover:border-white/25 focus:border-teal-400"
+              >
+                {LANGUAGES.map((item) => (
+                  <option key={item.id} value={item.id} className="bg-[#111318] text-zinc-100">
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-zinc-400" />
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onCopy}
+            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+          >
+            {copied ? <Check className="h-3 w-3 text-teal-400" /> : <Copy className="h-3 w-3" />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
       </div>
-      <pre className="overflow-x-auto whitespace-pre-wrap break-words px-4 py-3 font-mono text-[12px] leading-[1.6] text-[#18181B]">
-        <code>{code}</code>
+
+      <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words px-4 py-3.5 font-mono text-[12px] leading-[1.65] text-zinc-200">
+        <code className="break-words">{code}</code>
       </pre>
     </div>
   );
@@ -86,11 +297,13 @@ function StaticSnippet({ label, code }) {
 export default function Docs() {
   const { user } = useAuth();
   const [activeId, setActiveId] = useState('overview');
+  const [lang, setLang] = useState('curl');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const base = DISPLAY_API_BASE;
+  const snippets = buildSnippets(base);
+  const currentLangMeta = LANGUAGES.find((l) => l.id === lang) || LANGUAGES[0];
 
-  // Passive scroll-spy only — never calls scrollIntoView on mount
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -132,8 +345,24 @@ export default function Docs() {
             <span className="text-[13px] font-medium text-[#71717A]">Documentation</span>
           </div>
 
-          <div className="flex items-center gap-4 text-[13px] font-medium">
-            <Link to="/" className="hidden text-[#52525B] hover:text-[#111111] sm:inline">
+          <div className="flex items-center gap-3 text-[13px] font-medium">
+            <div className="relative hidden sm:block">
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                aria-label="Documentation code language"
+                className="appearance-none rounded-md border border-[#E4E4E7] bg-[#FAFAFA] py-1.5 pl-2.5 pr-7 font-mono text-[11.5px] font-medium text-[#111111] outline-none transition hover:border-[#D4D4D8] focus:border-[#0F766E]"
+              >
+                {LANGUAGES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" />
+            </div>
+
+            <Link to="/" className="hidden text-[#52525B] hover:text-[#111111] md:inline">
               Home
             </Link>
             {user ? (
@@ -197,7 +426,6 @@ export default function Docs() {
       )}
 
       <div className="mx-auto grid max-w-[1280px] lg:grid-cols-[232px_minmax(0,1fr)]">
-        {/* Sticky Left TOC */}
         <aside className="hidden border-r border-[#E4E4E7] lg:block">
           <nav className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto px-5 py-8">
             {DOC_NAV.map((group) => (
@@ -239,7 +467,6 @@ export default function Docs() {
           </nav>
         </aside>
 
-        {/* Clean Single-Column Editorial Docs */}
         <main className="min-w-0 px-5 py-10 sm:px-10 lg:px-14 lg:py-12">
           <article className="max-w-[740px] space-y-14">
             <section id="overview" className="scroll-mt-20">
@@ -279,7 +506,7 @@ export default function Docs() {
                 generated code with HMAC-SHA256, stores only the digest in Redis with a TTL, and
                 pushes a <code>SEND_SMS</code> command over WebSocket to your online Android device.
               </p>
-              <div className="my-4 border-l-2 border-[#18181B] bg-[#FAFAFA] px-4 py-3 font-mono text-xs leading-relaxed text-[#111111]">
+              <div className="my-4 border-l-2 border-[#0F766E] bg-[#0B0D10] px-4 py-3 font-mono text-xs leading-relaxed text-zinc-200">
                 Your App → POST /api/v1/otp/send → Express + Redis → {PROD_WS_URL} → Android SIM →
                 Recipient
               </div>
@@ -350,8 +577,8 @@ export default function Docs() {
                   </tbody>
                 </table>
               </div>
-              <StaticSnippet
-                label="QR payload JSON"
+              <DarkCodeBlock
+                label="QR payload (JSON)"
                 code={`{
   "v": 1,
   "wsUrl": "${PROD_WS_URL}",
@@ -406,7 +633,7 @@ export default function Docs() {
                 Use plain, carrier-safe wording so personal SIM messages are not flagged as bulk
                 spam. The default template is:
               </p>
-              <StaticSnippet label="Default template" code={DEFAULT_OTP_TEMPLATE} />
+              <DarkCodeBlock label="Default SMS template" code={DEFAULT_OTP_TEMPLATE} />
               <div className="mt-4 overflow-x-auto rounded-md border border-[#E4E4E7]">
                 <table className="w-full border-collapse text-left text-[13px]">
                   <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
@@ -485,7 +712,7 @@ export default function Docs() {
                 pings run every 30 seconds; a newer socket replaces any older socket for the same
                 device with close code <code>4001</code>.
               </p>
-              <StaticSnippet
+              <DarkCodeBlock
                 label="Server → Device (SEND_SMS)"
                 code={`{
   "type": "SEND_SMS",
@@ -516,12 +743,13 @@ export default function Docs() {
                 account owning the supplied <code>x-api-key</code>. Works even when zero devices are
                 online (never leaks key hashes or raw tokens).
               </p>
-              <StaticSnippet
-                label="cURL"
-                code={`curl "${base}/api/v1/otp/relay-status" \\
-  -H "x-api-key: rly_live_••••••••••••"`}
+              <DarkCodeBlock
+                label={`Request (${currentLangMeta.label})`}
+                language={lang}
+                onLanguageChange={setLang}
+                code={snippets.relayStatus[lang]}
               />
-              <StaticSnippet
+              <DarkCodeBlock
                 label="Response · 200 OK"
                 code={`{
   "online": true,
@@ -552,18 +780,13 @@ export default function Docs() {
                 Generates a 6-digit code and dispatches it to an online Android relay device.
                 Returns <code>202 Accepted</code>, or <code>503</code> if no relay socket is open.
               </p>
-              <StaticSnippet
-                label="cURL"
-                code={`curl -X POST ${base}/api/v1/otp/send \\
-  -H "Content-Type: application/json" \\
-  -H "x-api-key: rly_live_••••••••••••" \\
-  -d '{
-    "phone": "+919876543210",
-    "ttlSeconds": 300,
-    "template": "${DEFAULT_OTP_TEMPLATE}"
-  }'`}
+              <DarkCodeBlock
+                label={`Request (${currentLangMeta.label})`}
+                language={lang}
+                onLanguageChange={setLang}
+                code={snippets.send[lang]}
               />
-              <StaticSnippet
+              <DarkCodeBlock
                 label="Response · 202 Accepted"
                 code={`{
   "requestId": "otp_9f42c7e1a803b112",
@@ -587,14 +810,13 @@ export default function Docs() {
                 Compares the submitted code with a timing-safe hash check and deletes the Redis
                 entry upon success. Exceeding 5 attempts returns <code>429</code>.
               </p>
-              <StaticSnippet
-                label="cURL"
-                code={`curl -X POST ${base}/api/v1/otp/verify \\
-  -H "Content-Type: application/json" \\
-  -H "x-api-key: rly_live_••••••••••••" \\
-  -d '{ "phone": "+919876543210", "otp": "482910" }'`}
+              <DarkCodeBlock
+                label={`Request (${currentLangMeta.label})`}
+                language={lang}
+                onLanguageChange={setLang}
+                code={snippets.verify[lang]}
               />
-              <StaticSnippet
+              <DarkCodeBlock
                 label="Response · 200 OK"
                 code={`{
   "valid": true,
@@ -620,12 +842,13 @@ export default function Docs() {
                 Reads the active code state, failed attempt count, and remaining TTL from Redis.
                 Returns <code>404</code> if expired, verified, or never sent.
               </p>
-              <StaticSnippet
-                label="cURL"
-                code={`curl "${base}/api/v1/otp/status?phone=%2B919876543210" \\
-  -H "x-api-key: rly_live_••••••••••••"`}
+              <DarkCodeBlock
+                label={`Request (${currentLangMeta.label})`}
+                language={lang}
+                onLanguageChange={setLang}
+                code={snippets.status[lang]}
               />
-              <StaticSnippet
+              <DarkCodeBlock
                 label="Response · 200 OK"
                 code={`{
   "requestId": "otp_9f42c7e1a803b112",
