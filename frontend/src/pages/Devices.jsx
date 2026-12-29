@@ -121,18 +121,12 @@ export default function Devices() {
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="#apk-download"
-            onClick={(e) => {
-              e.preventDefault();
-              toast.info(
-                'APK download placeholder',
-                'Link this button to your hosted signed Relay-Otp Android APK.'
-              );
-            }}
+            href="/downloads/relay-otp.apk"
+            download="relay-otp.apk"
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
           >
             <Download className="h-3.5 w-3.5 text-[#52525B]" />
-            <span>Relay APK</span>
+            <span>Download APK</span>
           </a>
 
           <button
@@ -179,14 +173,24 @@ export default function Devices() {
             {wsUrl}
           </code>
         </div>
-        <button
-          type="button"
-          onClick={handleCopyWs}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
-        >
-          {wsCopied ? <Check className="h-3.5 w-3.5 text-[#0F766E]" /> : <Copy className="h-3.5 w-3.5" />}
-          <span>{wsCopied ? 'Copied' : 'Copy'}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href="/downloads/relay-otp.apk"
+            download="relay-otp.apk"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F766E] transition hover:bg-[#F4F4F5]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>relay-otp.apk</span>
+          </a>
+          <button
+            type="button"
+            onClick={handleCopyWs}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+          >
+            {wsCopied ? <Check className="h-3.5 w-3.5 text-[#0F766E]" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{wsCopied ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
       </div>
 
       {devicesError && (

@@ -157,14 +157,24 @@ export default function DeviceQrPairingModal({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={handleDownloadPng}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
-          >
-            <Download className="h-3.5 w-3.5 text-[#52525B]" />
-            <span>Download PNG</span>
-          </button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#52525B]" />
+              <span>Download QR PNG</span>
+            </button>
+            <a
+              href="/downloads/relay-otp.apk"
+              download="relay-otp.apk"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#0F766E] transition hover:bg-[#F4F4F5]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download APK</span>
+            </a>
+          </div>
         </div>
 
         <div className="mt-4 border-t border-[#E4E4E7] pt-3">

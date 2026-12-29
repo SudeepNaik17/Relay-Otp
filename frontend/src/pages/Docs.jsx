@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Check, Copy, Menu, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Download, Menu, X } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
 import { DISPLAY_API_BASE } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +29,7 @@ const DOC_NAV = [
   {
     group: 'Guides',
     items: [
+      { id: 'apk', label: 'Android Relay APK' },
       { id: 'templates', label: 'Custom Templates' },
       { id: 'errors', label: 'Error Codes' },
       { id: 'websocket', label: 'WebSocket Protocol' },
@@ -252,6 +253,26 @@ const { device, deviceKey } = await res.json();`,
   "wsUrl": "${PROD_WS_URL}",
   "key": "rly_dev_••••••••••••••••"
 }`,
+      },
+      apk: {
+        title: 'Android Relay APK',
+        curl: `# Serve from frontend/public/downloads/relay-otp.apk
+curl -LO ${typeof window !== 'undefined' ? window.location.origin : 'https://your-app.vercel.app'}/downloads/relay-otp.apk`,
+        node: `// QR code payload accepted by Scan QR and Upload QR
+const payload = {
+  v: 1,
+  wsUrl: '${PROD_WS_URL}',
+  key: 'rly_dev_••••••••••••••••',
+};`,
+        fetch: `// Direct download link served from Vite/Vercel public/
+<a href="/downloads/relay-otp.apk" download="relay-otp.apk">
+  Download APK
+</a>`,
+        responseStatus: 'Android 8+ · SMS + Network',
+        response: `Pairing modes supported:
+- Scan QR   (camera)
+- Upload QR (gallery PNG saved from /devices)
+- Manual    (wsUrl + rly_dev_... key)`,
       },
       auth: {
         title: 'Online Device Gate',
@@ -575,6 +596,68 @@ const { device, deviceKey } = await res.json();`,
                     </tr>
                   </tbody>
                 </table>
+              </div>
+            </section>
+
+            {/* Android Relay APK */}
+            <section id="apk" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Android Relay APK
+              </h2>
+              <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
+                Place the compiled Android APK at{' '}
+                <code className="break-all">frontend/public/downloads/relay-otp.apk</code> so
+                Vite and Vercel serve it directly at{' '}
+                <code className="break-all">/downloads/relay-otp.apk</code>.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <a
+                  href="/downloads/relay-otp.apk"
+                  download="relay-otp.apk"
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white transition hover:bg-[#27272A]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download APK</span>
+                </a>
+                <span className="font-mono text-[11px] text-[#71717A]">
+                  /downloads/relay-otp.apk
+                </span>
+              </div>
+
+              <ol className="mt-5 list-decimal space-y-2 pl-5 text-[14px] leading-[1.65] text-[#52525B]">
+                <li>
+                  Install the APK on your Android phone (allow &ldquo;Install unknown apps&rdquo; if
+                  prompted).
+                </li>
+                <li>
+                  Grant <strong>SMS</strong> and <strong>Network</strong> permissions, and disable
+                  aggressive battery restrictions / enable autostart so the socket stays open.
+                </li>
+                <li>
+                  Pair your device using any of the three supported modes:
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13.5px]">
+                    <li>
+                      <strong>Scan QR:</strong> scan the live QR code shown in{' '}
+                      <code>/devices</code> after clicking <strong>Pair device</strong>.
+                    </li>
+                    <li>
+                      <strong>Upload QR:</strong> tap <strong>Download PNG</strong> in the pairing
+                      modal and select that image from your phone gallery.
+                    </li>
+                    <li>
+                      <strong>Manual:</strong> expand <strong>Advanced / manual key</strong> in the
+                      modal and paste <code>{PROD_WS_URL}</code> with your one-time{' '}
+                      <code>rly_dev_...</code> key.
+                    </li>
+                  </ul>
+                </li>
+              </ol>
+
+              <div className="mt-5 border-l-2 border-amber-500 bg-amber-50/70 px-4 py-3 text-[12.5px] leading-relaxed text-amber-900">
+                <strong>Fallback note:</strong> If the download returns 404 or a blank page, confirm
+                that <code>frontend/public/downloads/relay-otp.apk</code> has been placed and
+                deployed (or host the APK in GitHub Releases / object storage and update the link).
               </div>
             </section>
 
