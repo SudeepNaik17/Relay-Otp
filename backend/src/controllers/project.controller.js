@@ -13,6 +13,11 @@ function slugify(name) {
 function hashApiKey(apiKey){
     const pepper=process.env.API_KEY_PEPPER || process.env.DEVICE_KEY_PEPPER;
 }
+
+/**
+ *- METHOD:POST
+ *- create project
+ */
 export const createProject =async(req,res)=>{
     try{
     const userId=req.user?.id || req.user?._id;
@@ -47,3 +52,25 @@ export const createProject =async(req,res)=>{
     return res.status(500).json({ error: 'Failed to create project' });
   }
 }
+
+/**
+ *- METHOD:GET
+ *- list projects
+ */
+export const listProject = async (req,res)=>{
+    try{
+    const userId=req.user?.id || req.user?._id;
+    const projects=await projectModel.find({userId,isActive:true});
+    if(!projects){
+        res.status(200).json({message:"No projects found!"})
+    }
+    res.status(200).json({projects});
+    }catch(e){
+        res.status(500).json({message:"Failed to fetch projects!"})
+    }
+}
+
+/**
+ * -METHOD:POST
+ *- create project
+ */
