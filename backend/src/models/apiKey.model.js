@@ -44,5 +44,5 @@ const apiKeySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
+apiKeySchema.index({ projectId: 1, isActive: 1 });
 export default mongoose.model('ApiKey', apiKeySchema);
