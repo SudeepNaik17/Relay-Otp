@@ -3,27 +3,29 @@ import http from 'http';
 import app from './src/app.js';
 import { connectDB } from './src/config/db.config.js';
 import { getRedis } from './src/config/redis.config.js';
+import { attachSmsRelayWebSocket } from './src/ws/smsRelay.ws.js';
 
-//creating http server
-const server=http.createServer(app)
+const server = http.createServer(app);
+const wss = attachSmsRelayWebSocket(server, { maxPayload: 64 * 1024 });
 
-const PORT=process.env.PORT || 3001;
+const PORT = process.env.PORT || 3001;
 
-const startServer= async()=>{
-    try{
-        await connectDB();
-        const redis=getRedis();
+const startServer = async () => {
+  try {
+    await connectDB();
+    const redis = getRedis();
 
-        await redis.ping();
+    await redis.ping();
 
-        //server start
-        server.listen(PORT,()=>{
-        console.log(`Server started at http://localhost:${PORT}`);
-})
-    }catch(e){
-        console.log("Server not started!!")
-        process.exit(1);
-    }
-}
+    server.listen(PORT, () => {
+      console.log(`Server started at http://localhost:${PORT}`);
+    });
+  } catch (e) {
+    console.log('Server not started!!', e);
+    process.exit(1);
+  }
+};
 
 startServer();
+
+export { server, wss };
