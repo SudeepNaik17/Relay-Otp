@@ -10,8 +10,9 @@ function slugify(name) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'project';
 }
-function hashApiKey(apiKey){
-    const pepper=process.env.API_KEY_PEPPER || process.env.DEVICE_KEY_PEPPER;
+function hashApiKey(apiKey) {
+  const pepper = process.env.API_KEY_PEPPER || process.env.DEVICE_KEY_PEPPER || '';
+  return crypto.createHmac('sha256', pepper).update(apiKey).digest('hex');
 }
 
 /**
@@ -86,9 +87,9 @@ export const listProjects = async (req,res)=>{
             message:"No project found!"
         })
     }
-    const onlineDevice=smsDeviceModel.findOne({
-        userId,
-        isOnline:true
+    const onlineDevice = await smsDeviceModel.findOne({
+      userId,
+      isOnline: true,
     });
     if(!onlineDevice){
         return res.status(409).json({
@@ -142,7 +143,7 @@ export const listProjects = async (req,res)=>{
     try{
     const userId=req.user?.id || req.user?._id;
     const {projectId,keyId}=req.params;
-  const updated = await ApiKey.findOneAndUpdate(
+  const updated = await apiKeyModel.findOneAndUpdate(
       { _id: keyId, projectId, userId, isActive: true },
       { isActive: false, revokedAt: new Date() },
       { new: true }

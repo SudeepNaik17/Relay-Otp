@@ -8,7 +8,12 @@ const smsDeviceSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    name: {
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    prefix: {
       type: String,
       required: true,
       trim: true,
@@ -23,10 +28,9 @@ const smsDeviceSchema = new mongoose.Schema(
       enum: [0, 1],
       default: 0,
     },
-    status: {
-      type: String,
-      enum: ['online', 'offline'],
-      default: 'offline',
+    isOnline: {
+      type: Boolean,
+      default: false,
     },
     lastSeenAt: {
       type: Date,
@@ -35,6 +39,11 @@ const smsDeviceSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    dailySentCount: {
+      type: Map,
+      of: Number,
+      default: {},
     },
   },
   { timestamps: true }
