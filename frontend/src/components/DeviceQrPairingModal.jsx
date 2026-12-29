@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
   AlertTriangle,
@@ -6,9 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  KeyRound,
-  QrCode,
-  Smartphone,
+  Download,
   X,
 } from 'lucide-react';
 import { buildDeviceQrPayload, getWebSocketUrl } from '../api/client';
@@ -20,12 +18,16 @@ export default function DeviceQrPairingModal({
   prefix,
   deviceKey,
 }) {
+  const qrWrapRef = useRef(null);
+  const [wsUrlInput, setWsUrlInput] = useState(getWebSocketUrl);
   const [showManual, setShowManual] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedPayload, setCopiedPayload] = useState(false);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setWsUrlInput(getWebSocketUrl());
+    } else {
       setShowManual(false);
       setCopiedKey(false);
       setCopiedPayload(false);
@@ -41,10 +43,12 @@ export default function DeviceQrPairingModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const wsUrl = getWebSocketUrl();
+  const trimmedWsUrl = wsUrlInput.trim() || getWebSocketUrl();
+  const isLocalhost = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(trimmedWsUrl);
+
   const qrPayload = useMemo(
-    () => (deviceKey ? buildDeviceQrPayload(deviceKey) : ''),
-    [deviceKey]
+    () => (deviceKey ? buildDeviceQrPayload(deviceKey, trimmedWsUrl) : ''),
+    [deviceKey, trimmedWsUrl]
   );
 
   if (!open || !deviceKey) return null;
@@ -53,107 +57,146 @@ export default function DeviceQrPairingModal({
     try {
       await navigator.clipboard.writeText(value);
       setter(true);
-      setTimeout(() => setter(false), 2000);
+      setTimeout(() => setter(false), 1800);
     } catch {
       setter(false);
     }
   };
 
+  const handleDownloadPng = () => {
+    const canvas = qrWrapRef.current?.querySelector('canvas');
+    if (!canvas) return;
+
+    const padded = document.createElement('canvas');
+    const pad = 28;
+    padded.width = canvas.width + pad * 2;
+    padded.height = canvas.height + pad * 2;
+    const ctx = padded.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, padded.width, padded.height);
+    ctx.drawImage(canvas, pad, pad);
+
+    const slug = (deviceLabel || 'relay-device')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    const link = document.createElement('a');
+    link.download = `relay-otp-${slug || 'device'}-qr.png`;
+    link.href = padded.toDataURL('image/png');
+    link.click();
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-pairing-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-zinc-700/80 bg-zinc-900 p-6 shadow-2xl shadow-black/80">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-400">
-              <QrCode className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 id="qr-pairing-title" className="text-lg font-semibold text-zinc-100">
-                Scan to Pair Device
-              </h2>
-              <p className="flex items-center gap-1.5 text-xs text-zinc-400">
-                <Smartphone className="h-3.5 w-3.5" />
-                <span>{deviceLabel || 'Android Relay'}</span>
-              </p>
-            </div>
+          <div>
+            <h2 id="qr-pairing-title" className="text-lg font-semibold tracking-tight text-[#111111]">
+              Pair Android device
+            </h2>
+            <p className="mt-0.5 text-xs text-[#71717A]">
+              Scan with the Relay-Otp app for{' '}
+              <span className="font-medium text-[#111111]">{deviceLabel || 'Android Relay'}</span>.
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
-            aria-label="Close pairing modal"
+            className="rounded-md p-1 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+            aria-label="Close pairing dialog"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col items-center rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-          <div className="rounded-xl bg-white p-3.5 shadow-lg">
-            <QRCodeCanvas
-              value={qrPayload}
-              size={208}
-              level="M"
-              includeMargin={false}
-              bgColor="#ffffff"
-              fgColor="#09090b"
-            />
+        {isLocalhost && (
+          <div className="mt-4 flex items-start gap-2.5 border-l-2 border-amber-500 bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+            <span>
+              A physical phone cannot reach <code>localhost</code>. Replace it below with your PC&apos;s
+              LAN IP (e.g. <code>ws://10.73.25.196:3000/ws/sms-device</code>) or a public tunnel URL
+              (<code>wss://...</code>) to update the QR live.
+            </span>
           </div>
-          <p className="mt-4 text-center text-xs leading-relaxed text-zinc-300">
-            Open the <strong className="text-emerald-300">Relay-Otp Android App</strong> and scan
-            this QR code to connect automatically.
-          </p>
-          <p className="mt-1.5 max-w-full truncate font-mono text-[11px] text-sky-300">
-            {wsUrl}
-          </p>
-        </div>
-
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-          <span>
-            This pairing key is only shown once. After closing this dialog, you will need to pair a
-            new device to generate another key.
-          </span>
-        </div>
+        )}
 
         <div className="mt-4">
+          <label
+            htmlFor="qr-ws-url"
+            className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-[#71717A]"
+          >
+            Relay WebSocket URL (encoded in QR)
+          </label>
+          <input
+            id="qr-ws-url"
+            type="text"
+            value={wsUrlInput}
+            onChange={(e) => setWsUrlInput(e.target.value)}
+            placeholder="ws://10.73.25.196:3000/ws/sms-device"
+            className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 font-mono text-xs text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+          />
+        </div>
+
+        <div className="mt-4 flex flex-col items-center rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-5">
+          <div ref={qrWrapRef} className="rounded-lg border border-[#E5E5E5] bg-white p-3">
+            <QRCodeCanvas
+              value={qrPayload}
+              size={196}
+              level="M"
+              includeMargin={false}
+              bgColor="#FFFFFF"
+              fgColor="#111111"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadPng}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+          >
+            <Download className="h-3.5 w-3.5 text-[#52525B]" />
+            <span>Download PNG</span>
+          </button>
+        </div>
+
+        <div className="mt-4 border-t border-[#E5E5E5] pt-3">
           <button
             type="button"
             onClick={() => setShowManual((prev) => !prev)}
-            className="flex w-full items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950/80 px-3.5 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+            className="flex w-full items-center justify-between py-1 text-xs font-medium text-[#52525B] transition hover:text-[#111111]"
           >
-            <span className="inline-flex items-center gap-2">
-              <KeyRound className="h-3.5 w-3.5 text-zinc-400" />
-              <span>{showManual ? 'Hide manual key' : 'Show manual key'}</span>
-            </span>
+            <span>Advanced / manual key</span>
             {showManual ? (
-              <ChevronUp className="h-4 w-4 text-zinc-400" />
+              <ChevronUp className="h-4 w-4 text-[#71717A]" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-zinc-400" />
+              <ChevronDown className="h-4 w-4 text-[#71717A]" />
             )}
           </button>
 
           {showManual && (
-            <div className="mt-3 space-y-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
+            <div className="mt-3 space-y-3">
               <div>
-                <span className="mb-1 block text-[11px] font-medium text-zinc-500">
-                  Raw Device Key ({prefix || 'rly_dev_...'})
+                <span className="mb-1 block text-[11px] font-medium text-[#71717A]">
+                  Device key ({prefix || 'rly_dev_...'}) — shown only once
                 </span>
-                <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 pl-3">
-                  <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-emerald-300 select-all">
+                <div className="flex items-center gap-2 rounded-lg border border-[#1E232A] bg-[#0B0D10] p-1.5 pl-3">
+                  <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-teal-300 select-all">
                     {deviceKey}
                   </code>
                   <button
                     type="button"
                     onClick={() => copyText(deviceKey, setCopiedKey)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                    className="inline-flex shrink-0 items-center gap-1 rounded bg-white px-2 py-1 text-[11px] font-medium text-[#111111] hover:bg-zinc-200"
                   >
-                    {copiedKey ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                    {copiedKey ? <Check className="h-3 w-3 text-[#0F766E]" /> : <Copy className="h-3 w-3" />}
                     <span>{copiedKey ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -161,19 +204,19 @@ export default function DeviceQrPairingModal({
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-zinc-500">
-                    QR JSON Payload (v1)
+                  <span className="text-[11px] font-medium text-[#71717A]">
+                    Payload JSON (v1)
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText(qrPayload, setCopiedPayload)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-300 hover:text-sky-200"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] hover:underline"
                   >
                     {copiedPayload ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    <span>{copiedPayload ? 'Copied JSON' : 'Copy JSON'}</span>
+                    <span>{copiedPayload ? 'Copied' : 'Copy JSON'}</span>
                   </button>
                 </div>
-                <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900 p-2.5 font-mono text-[10px] leading-relaxed text-zinc-300">
+                <pre className="overflow-x-auto rounded-lg border border-[#1E232A] bg-[#0B0D10] p-2.5 font-mono text-[10.5px] leading-relaxed text-zinc-300">
                   {qrPayload}
                 </pre>
               </div>
@@ -185,7 +228,7 @@ export default function DeviceQrPairingModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:bg-zinc-700"
+            className="rounded-md bg-[#18181B] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#27272A]"
           >
             Done
           </button>

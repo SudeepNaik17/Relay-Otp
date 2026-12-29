@@ -1,13 +1,16 @@
-// If VITE_API_BASE_URL is set, use it directly.
-// Otherwise stay same-origin so Vite's /api proxy handles cookies cleanly in dev without CORS issues.
-const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+// Shared API client for Relay-Otp.
+// Cookie-authenticated dashboard routes use `credentials: 'include'`.
+// Live OTP gateway routes (`/api/v1/otp/*`) use the `x-api-key` header.
+
+const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 const RAW_WS_BASE = (import.meta.env.VITE_WS_BASE_URL || '').trim().replace(/\/+$/, '');
+
 export const API_BASE_URL = RAW_BASE;
-export const DISPLAY_API_BASE = RAW_BASE || 'http://localhost:3001';
+export const DISPLAY_API_BASE = RAW_BASE || 'http://localhost:3000';
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
 export function getWsBaseUrl() {
-  return (RAW_WS_BASE || RAW_BASE || 'http://localhost:3001')
+  return (RAW_WS_BASE || RAW_BASE || 'http://localhost:3000')
     .replace(/^http/i, 'ws')
     .replace(/\/+$/, '');
 }
@@ -24,22 +27,22 @@ export function getDisplayWsHost() {
   return getWsBaseUrl().replace(/^wss?:\/\//i, '');
 }
 
-export function buildDeviceQrPayload(deviceKey) {
+export function buildDeviceQrPayload(deviceKey, customWsUrl) {
   return JSON.stringify({
     v: 1,
-    wsUrl: getWebSocketUrl(),
+    wsUrl: (customWsUrl || getWebSocketUrl()).trim(),
     key: deviceKey,
   });
 }
 
 export const STATUS_ERROR_HINTS = {
-  400: 'Invalid request input or expired/incorrect OTP.',
-  401: 'Authentication required or invalid/revoked API key.',
-  403: 'Project is inactive or you do not have access.',
-  404: 'Requested resource was not found.',
-  409: 'Conflict — connect an online Android SMS relay device first.',
-  429: 'Maximum verification attempts exceeded. Request a new OTP.',
-  503: 'No online Android SMS relay device socket is currently open.',
+  400: 'Invalid input, missing parameter, or expired/incorrect OTP code.',
+  401: 'Authentication required, or API key is invalid or revoked.',
+  403: 'Project is inactive or inaccessible for the supplied key.',
+  404: 'Resource not found (project, device, or active OTP record).',
+  409: 'Conflict — connect an online Android relay device before generating a key.',
+  429: 'Maximum verification attempts exceeded (5 attempts per OTP). Request a new code.',
+  503: 'No online Android relay WebSocket socket is currently open to send SMS.',
 };
 
 async function parseResponse(res) {
@@ -54,14 +57,14 @@ async function parseResponse(res) {
 
 function buildApiError(res, data) {
   const serverMessage = data?.message || data?.error;
-  const isProxyDown =
+  const isProxyOffline =
     !RAW_BASE && [502, 503, 504].includes(res.status) && !serverMessage;
 
   const message =
     serverMessage ||
-    (isProxyDown
-      ? 'Cannot reach the Relay-Otp backend server. Make sure it is running.'
-      : STATUS_ERROR_HINTS[res.status] || `Request failed (${res.status})`);
+    (isProxyOffline
+      ? 'Cannot reach the Relay-Otp backend server. Start the backend and retry.'
+      : STATUS_ERROR_HINTS[res.status] || `Request failed (${res.status}).`);
 
   const err = new Error(message);
   err.status = res.status;
@@ -69,10 +72,6 @@ function buildApiError(res, data) {
   return err;
 }
 
-/**
- * Shared fetch wrapper for cookie-authenticated dashboard endpoints.
- * Sends `credentials: 'include'` on every request so httpOnly JWT cookies work.
- */
 export async function apiFetch(path, options = {}) {
   let res;
   try {
@@ -86,7 +85,7 @@ export async function apiFetch(path, options = {}) {
     });
   } catch {
     const err = new Error(
-      `Network error: could not reach ${API_BASE_URL || 'the backend proxy'}. Verify the server is running and CORS allows this origin.`
+      `Network error reaching ${API_BASE_URL || 'the backend proxy'}. Verify the server is running.`
     );
     err.status = 0;
     throw err;
@@ -99,10 +98,6 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
-/**
- * Shared fetch wrapper for live OTP gateway calls (`/api/v1/otp/*`).
- * Authenticates via the `x-api-key` header (no Bearer token or cookies required).
- */
 export async function otpFetch(path, { apiKey, method = 'GET', body } = {}) {
   let res;
   try {
@@ -116,7 +111,7 @@ export async function otpFetch(path, { apiKey, method = 'GET', body } = {}) {
     });
   } catch {
     const err = new Error(
-      `Network error: could not reach ${API_BASE_URL || 'the backend proxy'}. Verify the server is running.`
+      `Network error reaching ${API_BASE_URL || 'the backend proxy'}. Verify the server is running.`
     );
     err.status = 0;
     throw err;
@@ -129,7 +124,6 @@ export async function otpFetch(path, { apiKey, method = 'GET', body } = {}) {
   return data;
 }
 
-/* ---------- Auth (`/api/user`) ---------- */
 export const authApi = {
   google: (idToken) =>
     apiFetch('/api/user/google', {
@@ -140,7 +134,6 @@ export const authApi = {
   logout: () => apiFetch('/api/user/logout', { method: 'POST' }),
 };
 
-/* ---------- Projects (`/api/projects`) ---------- */
 export const projectsApi = {
   list: () => apiFetch('/api/projects', { method: 'GET' }),
   create: (name) =>
@@ -148,9 +141,17 @@ export const projectsApi = {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
+  update: (projectId, name) =>
+    apiFetch(`/api/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  remove: (projectId) =>
+    apiFetch(`/api/projects/${projectId}`, {
+      method: 'DELETE',
+    }),
 };
 
-/* ---------- API Keys (`/api/projects/:projectId/keys`) ---------- */
 export const apiKeysApi = {
   list: (projectId) => apiFetch(`/api/projects/${projectId}/keys`, { method: 'GET' }),
   create: (projectId, name) =>
@@ -162,9 +163,12 @@ export const apiKeysApi = {
     apiFetch(`/api/projects/${projectId}/keys/${keyId}`, {
       method: 'DELETE',
     }),
+  remove: (projectId, keyId) =>
+    apiFetch(`/api/projects/${projectId}/keys/${keyId}/permanent`, {
+      method: 'DELETE',
+    }),
 };
 
-/* ---------- Android Relay Devices (`/api/devices`) ---------- */
 export const devicesApi = {
   list: () => apiFetch('/api/devices', { method: 'GET' }),
   pair: (label) =>
@@ -177,9 +181,12 @@ export const devicesApi = {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
     }),
+  remove: (deviceId) =>
+    apiFetch(`/api/devices/${deviceId}`, {
+      method: 'DELETE',
+    }),
 };
 
-/* ---------- OTP Gateway (`/api/v1/otp`) ---------- */
 export const otpApi = {
   send: (apiKey, { phone, ttlSeconds, template }) =>
     otpFetch('/api/v1/otp/send', {

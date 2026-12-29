@@ -18,6 +18,19 @@ export function getDeviceSocket(deviceId) {
   return socket && socket.readyState === WebSocket.OPEN ? socket : null;
 }
 
+export function disconnectDeviceSocket(deviceId) {
+  const key = String(deviceId);
+  const socket = socketsByDeviceId.get(key);
+  if (socket) {
+    socketsByDeviceId.delete(key);
+    try {
+      socket.close(4002, 'Device removed');
+    } catch {
+      socket.terminate();
+    }
+  }
+}
+
 export function attachSmsRelayWebSocket(server, { maxPayload = 64 * 1024 } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload });
 

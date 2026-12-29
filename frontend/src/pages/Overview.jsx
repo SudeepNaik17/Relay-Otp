@@ -1,17 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  FlaskConical,
-  FolderKanban,
-  KeyRound,
-  Smartphone,
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check } from 'lucide-react';
 import { apiKeysApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { getEntityId, useDashboard } from '../context/DashboardContext';
+import { formatDate } from '../utils/format';
 
 export default function Overview() {
   const { user } = useAuth();
@@ -36,9 +29,7 @@ export default function Overview() {
       try {
         const data = await apiKeysApi.list(selectedProjectId);
         const list = Array.isArray(data?.apiKeys) ? data.apiKeys : [];
-        if (active) {
-          setActiveKeysCount(list.filter((k) => k.isActive).length);
-        }
+        if (active) setActiveKeysCount(list.filter((k) => k.isActive).length);
       } catch {
         if (active) setActiveKeysCount(null);
       }
@@ -51,174 +42,146 @@ export default function Overview() {
   const checklist = [
     {
       done: projects.length > 0,
-      title: 'Create your first project',
-      desc: 'Organize live OTP API keys per app or service.',
+      title: 'Create a project',
+      desc: 'Create an isolated workspace for your application.',
       to: '/projects',
-      cta: 'Go to Projects',
+      cta: 'Projects',
     },
     {
       done: anyDeviceOnline,
-      title: 'Connect an Android Relay device',
-      desc: 'Pair a phone and open its WebSocket connection.',
+      title: 'Pair and connect an Android relay',
+      desc: 'Scan the QR code from the Relay-Otp app to open a WebSocket.',
       to: '/devices',
-      cta: 'Open Devices',
+      cta: 'Devices',
     },
     {
       done: (activeKeysCount || 0) > 0,
-      title: 'Generate a live API key',
-      desc: 'Create an rly_live_... key inside your project.',
+      title: 'Generate a project API key',
+      desc: 'Unlocks inside the project page once a relay device is online.',
       to: selectedProjectId ? `/projects/${selectedProjectId}` : '/projects',
-      cta: selectedProjectId ? 'Open Project' : 'Go to Projects',
+      cta: selectedProjectId ? 'Open project' : 'Projects',
     },
     {
       done: false,
-      title: 'Send & verify a test OTP',
-      desc: 'Test custom SMS templates directly from the browser.',
-      to: '/tester',
-      cta: 'Open Tester',
+      title: 'Verify an OTP request end-to-end',
+      desc: 'Dispatch and verify a test SMS using your rly_live_ key.',
+      to: '/otp-tester',
+      cta: 'OTP Tester',
     },
   ];
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
-            Dashboard
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
-            Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Monitor your SIM-based SMS relay gateway and active developer projects.
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">Overview</h1>
+          <p className="mt-1 text-sm text-[#71717A]">
+            {user?.name ? `Signed in as ${user.name}` : 'Live status of your SMS relay gateway.'}
           </p>
         </div>
-
         <Link
-          to="/tester"
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+          to="/otp-tester"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white transition hover:bg-[#27272A]"
         >
-          <FlaskConical className="h-4 w-4" />
-          <span>Test OTP Gateway</span>
+          <span>Open OTP Tester</span>
+          <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {!anyDeviceOnline && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-amber-500 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
-              <p className="font-semibold">No Android SMS relay device online</p>
-              <p className="text-xs text-amber-200/80">
-                API key creation and OTP dispatch require at least one connected relay socket.
+              <p className="font-semibold">No Android relay device online</p>
+              <p className="mt-0.5 text-amber-800/90">
+                Connect a paired phone over WebSocket before generating API keys or sending OTPs.
               </p>
             </div>
           </div>
           <Link
             to="/devices"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+            className="font-semibold text-amber-900 underline underline-offset-2 hover:text-black"
           >
-            <span>Connect Device</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            Pair a device →
           </Link>
         </div>
       )}
 
-      {/* Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span>Active Projects</span>
-            <FolderKanban className="h-4 w-4 text-zinc-500" />
-          </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-zinc-100">{projects.length}</p>
-          <p className="mt-1 truncate text-xs text-zinc-500">
-            {selectedProject ? `Selected: ${selectedProject.name}` : 'None selected'}
+      {/* Hairline KPI Strip */}
+      <div className="grid divide-y divide-[#E5E5E5] overflow-hidden rounded-lg border border-[#E5E5E5] bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#71717A]">Projects</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#111111]">
+            {projects.length}
+          </p>
+          <p className="mt-1 truncate text-xs text-[#A1A1AA]">
+            {selectedProject ? selectedProject.name : 'None selected'}
           </p>
         </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span>Paired Devices</span>
-            <Smartphone className="h-4 w-4 text-zinc-500" />
-          </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-zinc-100">{devices.length}</p>
-          <p className="mt-1 text-xs text-zinc-500">Android SMS relay phones</p>
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#71717A]">Paired devices</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#111111]">
+            {devices.length}
+          </p>
+          <p className="mt-1 text-xs text-[#A1A1AA]">Android SIM relays</p>
         </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span>Relays Online</span>
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                anyDeviceOnline ? 'bg-emerald-400 pulse-online' : 'bg-zinc-600'
-              }`}
-            />
-          </div>
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#71717A]">Relays online</p>
           <p
-            className={`mt-3 font-mono text-2xl font-bold ${
-              anyDeviceOnline ? 'text-emerald-400' : 'text-zinc-400'
+            className={`mt-2 text-2xl font-semibold tabular-nums ${
+              anyDeviceOnline ? 'text-[#0F766E]' : 'text-[#71717A]'
             }`}
           >
             {onlineDevicesCount}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            {anyDeviceOnline ? 'Ready to dispatch SMS' : 'Waiting for WebSocket'}
+          <p className="mt-1 text-xs text-[#A1A1AA]">
+            {anyDeviceOnline ? 'Ready to dispatch' : 'Waiting for socket'}
           </p>
         </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span>Active API Keys</span>
-            <KeyRound className="h-4 w-4 text-zinc-500" />
-          </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-zinc-100">
+        <div className="p-5">
+          <p className="text-xs font-medium text-[#71717A]">Active API keys</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#111111]">
             {activeKeysCount === null ? '—' : activeKeysCount}
           </p>
-          <p className="mt-1 truncate text-xs text-zinc-500">
-            {selectedProject ? `In ${selectedProject.slug}` : 'Select a project'}
+          <p className="mt-1 truncate font-mono text-[11px] text-[#A1A1AA]">
+            {selectedProject ? selectedProject.slug : '—'}
           </p>
         </div>
       </div>
 
-      {/* Onboarding Checklist */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-100">Gateway Setup Checklist</h2>
-            <p className="text-xs text-zinc-400">
-              Complete these steps to go live with SIM-based OTP verification.
-            </p>
-          </div>
-          <Link to="/docs" className="text-xs font-medium text-emerald-400 hover:text-emerald-300">
-            Read Docs →
+      {/* Checklist Table */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#111111]">Setup checklist</h2>
+          <Link to="/docs" className="text-xs font-medium text-[#0F766E] hover:underline">
+            Documentation →
           </Link>
         </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="divide-y divide-[#E5E5E5] rounded-lg border border-[#E5E5E5] bg-white">
           {checklist.map((item) => (
             <div
               key={item.title}
-              className={`flex flex-col justify-between gap-3 rounded-xl border p-4 ${
-                item.done
-                  ? 'border-emerald-500/25 bg-emerald-500/5'
-                  : 'border-zinc-800 bg-zinc-950/70'
-              }`}
+              className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
             >
               <div className="flex items-start gap-3">
-                <CheckCircle2
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    item.done ? 'text-emerald-400' : 'text-zinc-600'
+                <span
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                    item.done
+                      ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                      : 'border-[#D4D4D8] bg-white'
                   }`}
-                />
+                >
+                  {item.done && <Check className="h-3 w-3" />}
+                </span>
                 <div>
-                  <p className="text-sm font-medium text-zinc-100">{item.title}</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">{item.desc}</p>
+                  <p className="text-[13.5px] font-medium text-[#111111]">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-[#71717A]">{item.desc}</p>
                 </div>
               </div>
               <Link
                 to={item.to}
-                className="ml-7 inline-flex w-fit items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F766E] hover:underline"
               >
                 <span>{item.cta}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -228,41 +191,47 @@ export default function Overview() {
         </div>
       </section>
 
-      {/* Active Projects Quick View */}
+      {/* Projects Table */}
       {projects.length > 0 && (
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-100">Your Projects</h2>
-            <Link to="/projects" className="text-xs font-medium text-zinc-400 hover:text-zinc-100">
-              Manage all →
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#111111]">Recent projects</h2>
+            <Link to="/projects" className="text-xs font-medium text-[#71717A] hover:text-[#111111]">
+              View all →
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.slice(0, 6).map((project) => {
-              const id = getEntityId(project);
-              const isSelected = id === selectedProjectId;
-              return (
-                <Link
-                  key={id}
-                  to={`/projects/${id}`}
-                  className={`rounded-xl border p-4 transition ${
-                    isSelected
-                      ? 'border-emerald-500/40 bg-emerald-500/5'
-                      : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-zinc-100">
-                      {project.name}
-                    </span>
-                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-emerald-300">
-                      {project.environment || 'live'}
-                    </span>
-                  </div>
-                  <p className="mt-1 truncate font-mono text-xs text-zinc-500">{project.slug}</p>
-                </Link>
-              );
-            })}
+          <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+            <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+                <tr>
+                  <th className="px-5 py-2.5">Name</th>
+                  <th className="px-5 py-2.5">Slug</th>
+                  <th className="px-5 py-2.5">Environment</th>
+                  <th className="px-5 py-2.5 text-right">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E5E5]">
+                {projects.slice(0, 5).map((p) => {
+                  const id = getEntityId(p);
+                  return (
+                    <tr key={id} className="transition hover:bg-[#FAFAFA]">
+                      <td className="px-5 py-3 font-medium text-[#111111]">
+                        <Link to={`/projects/${id}`} className="hover:text-[#0F766E] hover:underline">
+                          {p.name}
+                        </Link>
+                      </td>
+                      <td className="px-5 py-3 font-mono text-xs text-[#52525B]">{p.slug}</td>
+                      <td className="px-5 py-3 font-mono text-[11px] uppercase text-[#0F766E]">
+                        {p.environment || 'live'}
+                      </td>
+                      <td className="px-5 py-3 text-right text-xs tabular-nums text-[#71717A]">
+                        {formatDate(p.createdAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

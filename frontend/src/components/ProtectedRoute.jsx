@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { Loader2, Radio } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import BrandMark from './BrandMark';
 import { useAuth } from '../context/AuthContext';
 
 export default function ProtectedRoute({ children }) {
@@ -8,13 +9,11 @@ export default function ProtectedRoute({ children }) {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-zinc-950 text-zinc-300">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
-          <Radio className="h-6 w-6" />
-        </div>
-        <div className="flex items-center gap-2 text-sm text-zinc-400">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-          <span>Checking session...</span>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#FAFAFA]">
+        <BrandMark />
+        <div className="flex items-center gap-2 text-xs text-[#71717A]">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0F766E]" />
+          <span>Verifying session...</span>
         </div>
       </div>
     );

@@ -1,14 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  CheckCircle2,
-  FolderKanban,
-  Loader2,
-  Plus,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { projectsApi } from '../api/client';
 import { getEntityId, useDashboard } from '../context/DashboardContext';
 import { useToast } from '../context/ToastContext';
@@ -27,36 +19,83 @@ export default function Projects() {
   const navigate = useNavigate();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState(null);
   const [name, setName] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [lastCreatedSlug, setLastCreatedSlug] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
 
-  const handleCreate = async (e) => {
+  const openCreateModal = () => {
+    setEditingProject(null);
+    setName('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (e, project) => {
+    e.stopPropagation();
+    setEditingProject(project);
+    setName(project.name || '');
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
 
-    setCreating(true);
+    setSaving(true);
     try {
-      const data = await projectsApi.create(trimmed);
-      const created = data?.project;
-      const slug = created?.slug || '';
-      setLastCreatedSlug(slug);
-      setName('');
-      setModalOpen(false);
-      await refreshProjects({ silent: true });
-      if (created) {
-        setSelectedProjectId(getEntityId(created));
+      if (editingProject) {
+        const id = getEntityId(editingProject);
+        const data = await projectsApi.update(id, trimmed);
+        await refreshProjects({ silent: true });
+        setModalOpen(false);
+        setEditingProject(null);
+        setName('');
+        toast.success('Project updated', data?.project?.name || trimmed);
+      } else {
+        const data = await projectsApi.create(trimmed);
+        const created = data?.project;
+        setModalOpen(false);
+        setName('');
+        await refreshProjects({ silent: true });
+        if (created) {
+          setSelectedProjectId(getEntityId(created));
+          toast.success('Project created', `Slug: ${created.slug}`);
+        } else {
+          toast.success('Project created');
+        }
       }
-      toast.success('Project created', slug ? `Slug: ${slug}` : 'Project created successfully.');
     } catch (err) {
-      toast.error(err, 'Could not create project');
+      toast.error(err, editingProject ? 'Could not update project' : 'Could not create project');
     } finally {
-      setCreating(false);
+      setSaving(false);
     }
   };
 
-  const handleOpenProject = (project) => {
+  const handleDelete = async (e, project) => {
+    e.stopPropagation();
+    const id = getEntityId(project);
+    const ok = window.confirm(
+      `Delete project "${project.name}"? All API keys scoped to this project will also be permanently deleted.`
+    );
+    if (!ok) return;
+
+    setDeletingId(id);
+    try {
+      await projectsApi.remove(id);
+      if (selectedProjectId === id) {
+        setSelectedProjectId('');
+      }
+      await refreshProjects({ silent: true });
+      toast.success('Project deleted', `${project.name} and its keys were removed.`);
+    } catch (err) {
+      toast.error(err, 'Failed to delete project');
+    } finally {
+      setDeletingId('');
+    }
+  };
+
+  const openProject = (project) => {
     const id = getEntityId(project);
     setSelectedProjectId(id);
     navigate(`/projects/${id}`);
@@ -64,12 +103,11 @@ export default function Projects() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">Projects</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">Projects</h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Create projects to organize your applications. Open a project to manage its API keys.
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">Projects</h1>
+          <p className="mt-1 text-sm text-[#71717A]">
+            Create, rename, or delete projects. Open a project to manage its API keys.
           </p>
         </div>
 
@@ -78,7 +116,7 @@ export default function Projects() {
             type="button"
             onClick={() => refreshProjects({ silent: false })}
             disabled={projectsLoading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${projectsLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -86,145 +124,148 @@ export default function Projects() {
 
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+            onClick={openCreateModal}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
           >
-            <Plus className="h-4 w-4" />
-            <span>Create Project</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>New project</span>
           </button>
         </div>
       </div>
 
-      {lastCreatedSlug && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            <span>
-              Project created with auto-generated slug:{' '}
-              <code className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-emerald-300">
-                {lastCreatedSlug}
-              </code>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setLastCreatedSlug('')}
-            className="text-emerald-300/80 hover:text-emerald-200"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       {projectsError && (
-        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-sm text-rose-200">
+        <div className="border-l-2 border-red-600 bg-red-50 px-4 py-3 text-xs text-red-900">
           {projectsError}
         </div>
       )}
 
       {projectsLoading && projects.length === 0 ? (
-        <div className="flex items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/40 py-16 text-sm text-zinc-400">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
+        <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
           <span>Loading projects...</span>
         </div>
       ) : projects.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 px-6 py-16 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-500">
-            <FolderKanban className="h-6 w-6" />
-          </div>
-          <h3 className="mt-4 text-sm font-semibold text-zinc-200">No active projects yet</h3>
-          <p className="mt-1 max-w-sm text-xs text-zinc-500">
-            Create your first project. API keys are managed separately inside each project&apos;s
-            detail view.
+        <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white px-6 py-16 text-center">
+          <h3 className="text-sm font-semibold text-[#111111]">No projects yet</h3>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-[#71717A]">
+            Create a project to organize your app. API keys are created inside each project page.
           </p>
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+            onClick={openCreateModal}
+            className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white transition hover:bg-[#27272A]"
           >
-            <Plus className="h-4 w-4" />
-            <span>Create Project</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create project</span>
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project) => {
-            const id = getEntityId(project);
-            const isSelected = id === selectedProjectId;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleOpenProject(project)}
-                className={`group flex flex-col justify-between rounded-2xl border p-5 text-left transition ${
-                  isSelected
-                    ? 'border-emerald-500/45 bg-emerald-500/[0.06] ring-1 ring-emerald-500/20'
-                    : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900'
-                }`}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-emerald-400">
-                      <FolderKanban className="h-4 w-4" />
-                    </div>
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-emerald-300">
-                      {project.environment || 'live'}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 truncate text-base font-semibold text-zinc-100">
-                    {project.name}
-                  </h3>
-                  <p className="mt-1 truncate font-mono text-xs text-zinc-400">{project.slug}</p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs">
-                  <span className="text-zinc-500">Created {formatDate(project.createdAt)}</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition group-hover:translate-x-0.5">
-                    <span>Open</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+        <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+              <tr>
+                <th className="px-5 py-3">Name</th>
+                <th className="px-5 py-3">Slug</th>
+                <th className="px-5 py-3">Environment</th>
+                <th className="px-5 py-3">Created</th>
+                <th className="px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5E5E5]">
+              {projects.map((project) => {
+                const id = getEntityId(project);
+                const busy = deletingId === id;
+                return (
+                  <tr
+                    key={id}
+                    onClick={() => openProject(project)}
+                    className="cursor-pointer transition hover:bg-[#FAFAFA]"
+                  >
+                    <td className="px-5 py-3.5 font-medium text-[#111111]">{project.name}</td>
+                    <td className="px-5 py-3.5 font-mono text-xs text-[#52525B]">{project.slug}</td>
+                    <td className="px-5 py-3.5">
+                      <span className="rounded border border-teal-200 bg-teal-50 px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase text-[#0F766E]">
+                        {project.environment || 'live'}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-xs tabular-nums text-[#71717A]">
+                      {formatDate(project.createdAt)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => openEditModal(e, project)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                          title="Rename project"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={(e) => handleDelete(e, project)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                          title="Delete project"
+                        >
+                          {busy ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3 w-3" />
+                          )}
+                          <span>Delete</span>
+                        </button>
+                        <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium text-[#0F766E]">
+                          <span>Open</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
-      {/* Create Project Modal (Strictly Project-Only — No Device or API Key) */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          onClick={() => !creating && setModalOpen(false)}
+          onClick={() => !saving && setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-700/80 bg-zinc-900 p-6 shadow-2xl"
+            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-100">Create Project</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-[#111111]">
+                {editingProject ? 'Edit project' : 'Create project'}
+              </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                className="rounded-md p-1 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#111111]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-400">
-              Creates a standalone live project with an auto-generated slug. You can generate API
-              keys inside the project afterwards.
+            <p className="mt-1 text-xs text-[#71717A]">
+              {editingProject
+                ? 'Rename the project. Its slug will be updated automatically.'
+                : 'Only creates the project with an auto-generated slug. API keys are managed inside the project view.'}
             </p>
 
-            <form onSubmit={handleCreate} className="mt-5 space-y-4">
+            <form onSubmit={handleSave} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="project-name"
-                  className="mb-1.5 block text-xs font-medium text-zinc-300"
+                  className="mb-1.5 block text-xs font-medium text-[#111111]"
                 >
-                  Project Name
+                  Project name
                 </label>
                 <input
                   id="project-name"
@@ -234,7 +275,7 @@ export default function Projects() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Acme Auth Production"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -242,18 +283,18 @@ export default function Projects() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  disabled={creating}
-                  className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                  disabled={saving}
+                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={creating || !name.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60"
+                  disabled={saving || !name.trim()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60"
                 >
-                  {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Create Project</span>
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{editingProject ? 'Save changes' : 'Create project'}</span>
                 </button>
               </div>
             </form>

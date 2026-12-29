@@ -157,3 +157,77 @@ export const listProjects = async (req,res)=>{
     return res.status(500).json({ error: 'Failed to revoke API key' });
   }
  }
+
+export const updateProject = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id || req.userId;
+    const { projectId } = req.params;
+    const { name } = req.body || {};
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ message: 'Project name is required' });
+    }
+
+    const baseSlug = slugify(name);
+    let slug = baseSlug;
+    const conflict = await projectModel.findOne({
+      userId,
+      slug,
+      _id: { $ne: projectId },
+    });
+    if (conflict) {
+      slug = `${baseSlug}-${crypto.randomBytes(2).toString('hex')}`;
+    }
+
+    const updated = await projectModel.findOneAndUpdate(
+      { _id: projectId, userId },
+      { $set: { name: name.trim(), slug } },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
+
+    return res.status(200).json({ project: updated });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ error: 'Project slug already exists' });
+    }
+    return res.status(500).json({ error: 'Failed to update project' });
+  }
+};
+
+export const deleteProject = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id || req.userId;
+    const { projectId } = req.params;
+
+    const deleted = await projectModel.findOneAndDelete({ _id: projectId, userId });
+    if (!deleted) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
+
+    await apiKeyModel.deleteMany({ projectId, userId });
+
+    return res.status(200).json({ message: 'Project deleted', id: projectId });
+  } catch {
+    return res.status(500).json({ error: 'Failed to delete project' });
+  }
+};
+
+export const deleteApiKey = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id || req.userId;
+    const { projectId, keyId } = req.params;
+
+    const deleted = await apiKeyModel.findOneAndDelete({ _id: keyId, projectId, userId });
+    if (!deleted) {
+      return res.status(404).json({ error: 'API key not found' });
+    }
+
+    return res.status(200).json({ message: 'API key deleted', id: keyId });
+  } catch {
+    return res.status(500).json({ error: 'Failed to delete API key' });
+  }
+};

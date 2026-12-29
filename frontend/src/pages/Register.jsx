@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, BookOpen, Loader2, Radio } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import BrandMark from '../components/BrandMark';
 import GoogleAuthButton from '../components/GoogleAuthButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -13,17 +14,17 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [formNotice, setFormNotice] = useState('');
+  const [notice, setNotice] = useState('');
 
   const handleGoogleToken = useCallback(
     async (idToken) => {
-      setFormNotice('');
+      setNotice('');
       try {
         await loginWithGoogle(idToken);
         toast.success('Account ready', 'Signed up with Google.');
         navigate('/overview', { replace: true });
       } catch (err) {
-        setFormNotice(err.message || 'Google sign-up failed.');
+        setNotice(err.message || 'Google sign-up failed.');
         toast.error(err, 'Google sign-up failed');
       }
     },
@@ -32,7 +33,7 @@ export default function Register() {
 
   const handleGoogleError = useCallback(
     (msg) => {
-      setFormNotice(msg);
+      setNotice(msg);
       toast.error(msg, 'Google Sign-Up');
     },
     [toast]
@@ -40,9 +41,9 @@ export default function Register() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-zinc-400">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
-        <span className="text-sm">Checking session...</span>
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-xs text-[#71717A]">
+        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-[#0F766E]" />
+        <span>Checking session...</span>
       </div>
     );
   }
@@ -51,69 +52,54 @@ export default function Register() {
     return <Navigate to="/overview" replace />;
   }
 
-  const handleRegisterSubmit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     const msg =
-      'The backend creates accounts automatically through Google OAuth (POST /api/user/google) — email/password registration routes are not enabled yet. Use "Continue with Google" below.';
-    setFormNotice(msg);
+      'Accounts are provisioned automatically via Google OAuth (POST /api/user/google). Use "Continue with Google" below to get started.';
+    setNotice(msg);
     toast.warning('Google OAuth required', msg);
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/register" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
-              <Radio className="h-4 w-4" />
-            </div>
-            <span className="text-base font-bold tracking-tight">
-              Relay<span className="text-emerald-400">-Otp</span>
-            </span>
+    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#111111]">
+      <header className="border-b border-[#E5E5E5] bg-white">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
+          <Link to="/">
+            <BrandMark />
           </Link>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to="/docs"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Docs</span>
+          <div className="flex items-center gap-5 text-[13px] font-medium">
+            <Link to="/docs" className="text-[#52525B] transition hover:text-[#111111]">
+              Docs
             </Link>
-            <Link
-              to="/login"
-              className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
-            >
+            <Link to="/login" className="text-[#111111] hover:underline">
               Sign in
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/70 p-7 shadow-2xl shadow-black/60 backdrop-blur-sm">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-              Create your account
-            </h1>
-            <p className="mt-1.5 text-sm text-zinc-400">
-              Start sending SIM-based SMS OTPs from your own paired Android device.
-            </p>
-          </div>
+      <main className="flex flex-1 items-center justify-center px-5 py-14">
+        <div className="w-full max-w-[380px] rounded-xl border border-[#E5E5E5] bg-white p-7">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
+            Create an account
+          </h1>
+          <p className="mt-1 text-[13px] text-[#71717A]">
+            Start relaying SMS OTPs through your own Android SIM.
+          </p>
 
-          {formNotice && (
+          {notice && (
             <div
               role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200"
+              className="mt-5 flex items-start gap-2 border-l-2 border-amber-500 bg-amber-50/80 px-3 py-2.5 text-xs leading-relaxed text-amber-900"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <span>{formNotice}</span>
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span>{notice}</span>
             </div>
           )}
 
-          <form onSubmit={handleRegisterSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="reg-name" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="reg-name" className="mb-1.5 block text-xs font-medium text-[#111111]">
                 Full name
               </label>
               <input
@@ -124,12 +110,12 @@ export default function Register() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full rounded-lg border border-zinc-700/90 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-email" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="reg-email" className="mb-1.5 block text-xs font-medium text-[#111111]">
                 Email
               </label>
               <input
@@ -140,15 +126,12 @@ export default function Register() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className="w-full rounded-lg border border-zinc-700/90 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="reg-password"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
+              <label htmlFor="reg-password" className="mb-1.5 block text-xs font-medium text-[#111111]">
                 Password
               </label>
               <input
@@ -160,23 +143,23 @@ export default function Register() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
-                className="w-full rounded-lg border border-zinc-700/90 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
               />
             </div>
 
             <button
               type="submit"
               disabled={authBusy}
-              className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              className="h-10 w-full rounded-md bg-[#18181B] px-4 text-sm font-medium text-white transition hover:bg-[#27272A] disabled:opacity-60"
             >
               Create account
             </button>
           </form>
 
           <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-zinc-800" />
-            <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">or</span>
-            <div className="h-px flex-1 bg-zinc-800" />
+            <div className="h-px flex-1 bg-[#E5E5E5]" />
+            <span className="text-[11px] uppercase tracking-wider text-[#A1A1AA]">or</span>
+            <div className="h-px flex-1 bg-[#E5E5E5]" />
           </div>
 
           <GoogleAuthButton
@@ -186,9 +169,9 @@ export default function Register() {
             text="signup_with"
           />
 
-          <p className="mt-6 text-center text-xs text-zinc-400">
+          <p className="mt-6 text-center text-xs text-[#71717A]">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-emerald-400 hover:text-emerald-300">
+            <Link to="/login" className="font-medium text-[#0F766E] hover:underline">
               Sign in
             </Link>
           </p>

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { GOOGLE_CLIENT_ID } from '../api/client';
 
-// Module singleton so Google Identity Services is initialized only once across routes/StrictMode
 let gsiInitializedClientId = null;
 let latestOnToken = null;
 let latestOnError = null;
@@ -84,7 +83,7 @@ export default function GoogleAuthButton({
         const width = Math.min(Math.max(containerRef.current.offsetWidth || 340, 240), 400);
         containerRef.current.innerHTML = '';
         window.google.accounts.id.renderButton(containerRef.current, {
-          theme: 'filled_black',
+          theme: 'outline',
           size: 'large',
           type: 'standard',
           shape: 'rectangular',
@@ -121,16 +120,16 @@ export default function GoogleAuthButton({
       ensureGsiInitialized(GOOGLE_CLIENT_ID);
       window.google.accounts.id.prompt();
     } else {
-      onError?.('Google Sign-In is still loading. Try again in a second.');
+      onError?.('Google Sign-In is still loading. Please try again in a moment.');
     }
   };
 
   if (isConfigured) {
     return (
-      <div className="relative w-full">
+      <div className="w-full">
         <div
           ref={containerRef}
-          className={`flex min-h-[44px] w-full justify-center overflow-hidden rounded-lg ${
+          className={`flex min-h-[42px] w-full justify-center overflow-hidden ${
             ready ? '' : 'hidden'
           } ${loading ? 'pointer-events-none opacity-60' : ''}`}
         />
@@ -139,7 +138,7 @@ export default function GoogleAuthButton({
             type="button"
             disabled={loading}
             onClick={handleFallback}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-zinc-100 transition hover:bg-zinc-800 disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#111111] transition hover:bg-[#F4F4F5] disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
             <span>{loading ? 'Authenticating...' : 'Continue with Google'}</span>
@@ -154,7 +153,7 @@ export default function GoogleAuthButton({
       type="button"
       disabled={loading}
       onClick={handleFallback}
-      className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-zinc-100 transition hover:border-zinc-600 hover:bg-zinc-800 disabled:opacity-60"
+      className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#111111] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] disabled:opacity-60"
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
       <span>{loading ? 'Authenticating...' : 'Continue with Google'}</span>

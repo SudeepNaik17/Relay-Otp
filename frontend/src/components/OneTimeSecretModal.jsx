@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Copy, KeyRound, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, X } from 'lucide-react';
 
-/**
- * Reusable one-time secret modal for newly generated:
- * - Android Relay device keys (`rly_dev_...`)
- * - Live Project API keys (`rly_live_...`)
- */
 export default function OneTimeSecretModal({
   open,
   onClose,
@@ -36,7 +31,7 @@ export default function OneTimeSecretModal({
     try {
       await navigator.clipboard.writeText(secret);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
@@ -44,88 +39,74 @@ export default function OneTimeSecretModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="secret-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-700/80 bg-zinc-900 p-6 shadow-2xl shadow-black/80">
+      <div className="w-full max-w-lg rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-              <KeyRound className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 id="secret-modal-title" className="text-lg font-semibold text-zinc-100">
-                {title || 'Save your secret key'}
-              </h2>
-              {label && <p className="text-xs text-zinc-400">{label}</p>}
-            </div>
+          <div>
+            <h2 id="secret-modal-title" className="text-lg font-semibold tracking-tight text-[#111111]">
+              {title || 'Save your API key'}
+            </h2>
+            {label && <p className="mt-0.5 text-xs text-[#71717A]">{label}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-md p-1 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <div className="mt-4 flex items-start gap-2.5 border-l-2 border-amber-500 bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
           <span>
             {warning ||
-              'This secret key is only shown once and cannot be retrieved again. Copy and store it securely.'}
+              'This secret is displayed only once and cannot be recovered later. Store it securely in your server environment.'}
           </span>
         </div>
 
         <div className="mt-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-            Raw Secret Key
+          <label className="mb-1.5 block text-xs font-medium text-[#52525B]">
+            Secret value
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 p-2 pl-3.5">
-            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-emerald-300 select-all">
+          <div className="flex items-center gap-2 rounded-lg border border-[#1E232A] bg-[#0B0D10] p-2 pl-3">
+            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-teal-300 select-all">
               {secret}
             </code>
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-zinc-200"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
+              {copied ? <Check className="h-3.5 w-3.5 text-[#0F766E]" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
         </div>
 
         {extraMeta.length > 0 && (
-          <div className="mt-4 space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
+          <dl className="mt-4 divide-y divide-[#E5E5E5] rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3.5">
             {extraMeta.map((row) => (
-              <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-zinc-500">{row.key}</span>
-                <span className="truncate font-mono text-zinc-300">{row.value}</span>
+              <div key={row.key} className="flex items-center justify-between gap-3 py-2 text-xs">
+                <dt className="text-[#71717A]">{row.key}</dt>
+                <dd className="truncate font-mono text-[#111111]">{row.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         )}
 
         <div className="mt-6 flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:bg-zinc-700"
+            className="rounded-md bg-[#18181B] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#27272A]"
           >
-            I have saved this key
+            Done, I&apos;ve saved it
           </button>
         </div>
       </div>

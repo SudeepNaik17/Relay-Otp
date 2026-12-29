@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
-  FolderKanban,
-  KeyRound,
+  Ban,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
-import { apiKeysApi } from '../api/client';
+import { apiKeysApi, projectsApi } from '../api/client';
 import OneTimeSecretModal from '../components/OneTimeSecretModal';
 import { getEntityId, useDashboard } from '../context/DashboardContext';
 import { useToast } from '../context/ToastContext';
@@ -20,9 +19,11 @@ import { formatDate, formatDateTime } from '../utils/format';
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const {
     projects,
     projectsLoading,
+    refreshProjects,
     setSelectedProjectId,
     anyDeviceOnline,
     refreshDevices,
@@ -41,6 +42,12 @@ export default function ProjectDetail() {
 
   const [secretData, setSecretData] = useState(null);
   const [revokingId, setRevokingId] = useState('');
+  const [deletingKeyId, setDeletingKeyId] = useState('');
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [updatingProject, setUpdatingProject] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
 
   useEffect(() => {
     if (projectId && project) {
@@ -88,7 +95,7 @@ export default function ProjectDetail() {
         project: project?.name,
       });
       await loadKeys({ silent: true });
-      toast.success('API key generated', 'Copy and save your key immediately.');
+      toast.success('API key generated', 'Copy and store it securely — shown only once.');
     } catch (err) {
       toast.error(err, 'Could not generate API key');
     } finally {
@@ -99,7 +106,7 @@ export default function ProjectDetail() {
   const handleRevoke = async (keyDoc) => {
     const keyId = getEntityId(keyDoc);
     const confirmed = window.confirm(
-      `Revoke API key "${keyDoc.name}" (${keyDoc.prefix})? Any app using this key will immediately receive 401 Unauthorized.`
+      `Revoke API key "${keyDoc.name}" (${keyDoc.prefix})? Requests using it will immediately receive 401 Unauthorized.`
     );
     if (!confirmed) return;
 
@@ -115,20 +122,75 @@ export default function ProjectDetail() {
     }
   };
 
+  const handleDeleteKey = async (keyDoc) => {
+    const keyId = getEntityId(keyDoc);
+    const confirmed = window.confirm(
+      `Permanently delete API key "${keyDoc.name}" (${keyDoc.prefix})? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingKeyId(keyId);
+    try {
+      await apiKeysApi.remove(projectId, keyId);
+      await loadKeys({ silent: true });
+      toast.success('API key deleted', `${keyDoc.name} was permanently removed.`);
+    } catch (err) {
+      toast.error(err, 'Failed to delete API key');
+    } finally {
+      setDeletingKeyId('');
+    }
+  };
+
+  const handleUpdateProject = async (e) => {
+    e.preventDefault();
+    const trimmed = editName.trim();
+    if (!trimmed) return;
+    setUpdatingProject(true);
+    try {
+      const data = await projectsApi.update(projectId, trimmed);
+      await refreshProjects({ silent: true });
+      setEditOpen(false);
+      toast.success('Project updated', data?.project?.name || trimmed);
+    } catch (err) {
+      toast.error(err, 'Failed to update project');
+    } finally {
+      setUpdatingProject(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    const confirmed = window.confirm(
+      `Delete project "${project?.name}"? All API keys inside this project will be permanently deleted.`
+    );
+    if (!confirmed) return;
+    setDeletingProject(true);
+    try {
+      await projectsApi.remove(projectId);
+      setSelectedProjectId('');
+      await refreshProjects({ silent: true });
+      toast.success('Project deleted', `${project?.name} was removed.`);
+      navigate('/projects', { replace: true });
+    } catch (err) {
+      toast.error(err, 'Failed to delete project');
+    } finally {
+      setDeletingProject(false);
+    }
+  };
+
   if (!projectsLoading && projects.length > 0 && !project) {
     return (
       <div className="space-y-4">
         <Link
           to="/projects"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A] hover:text-[#111111]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Projects</span>
+          <span>Projects</span>
         </Link>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-10 text-center">
-          <p className="text-base font-semibold text-zinc-200">Project not found</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            This project may have been removed or belongs to another account.
+        <div className="rounded-lg border border-[#E5E5E5] bg-white p-12 text-center">
+          <p className="text-sm font-semibold text-[#111111]">Project not found</p>
+          <p className="mt-1 text-xs text-[#71717A]">
+            This project may have been deleted or belongs to another account.
           </p>
         </div>
       </div>
@@ -137,37 +199,59 @@ export default function ProjectDetail() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="border-b border-[#E5E5E5] pb-5">
         <Link
           to="/projects"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A] transition hover:text-[#111111]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Projects</span>
+          <span>Back to projects</span>
         </Link>
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
-              <FolderKanban className="h-5 w-5" />
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">
+                {project?.name || 'Loading...'}
+              </h1>
+              <span className="rounded border border-teal-200 bg-teal-50 px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase text-[#0F766E]">
+                {project?.environment || 'live'}
+              </span>
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-                  {project?.name || 'Loading project...'}
-                </h1>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-emerald-300">
-                  {project?.environment || 'live'}
-                </span>
-              </div>
-              <p className="mt-1 font-mono text-xs text-zinc-400">
-                {project?.slug || projectId}
-                {project?.createdAt ? ` · Created ${formatDate(project.createdAt)}` : ''}
-              </p>
-            </div>
+            <p className="mt-1 font-mono text-xs text-[#71717A]">
+              {project?.slug || projectId}
+              {project?.createdAt ? ` · Created ${formatDate(project.createdAt)}` : ''}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditName(project?.name || '');
+                setEditOpen(true);
+              }}
+              disabled={!project}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-50"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDeleteProject}
+              disabled={!project || deletingProject}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+            >
+              {deletingProject ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              <span>Delete</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -175,7 +259,7 @@ export default function ProjectDetail() {
                 loadKeys({ silent: false });
               }}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -187,139 +271,139 @@ export default function ProjectDetail() {
               disabled={!anyDeviceOnline}
               title={
                 !anyDeviceOnline
-                  ? 'Connect an Android SMS relay device first'
-                  : 'Generate a new API key for this project'
+                  ? 'Connect an Android relay device first'
+                  : 'Generate a new API key'
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 text-xs font-medium text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Plus className="h-4 w-4" />
-              <span>Generate API Key</span>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create API key</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Online Device Gate Warning */}
       {!anyDeviceOnline && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-amber-500 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
               <p className="font-semibold">
-                Connect an Android SMS relay device before generating an API key
+                Connect an Android relay device before generating an API key
               </p>
-              <p className="text-xs text-amber-200/80">
-                Key generation is locked until at least one paired relay phone is online via
-                WebSocket.
+              <p className="mt-0.5 text-amber-800/90">
+                Key creation is gated until at least one paired phone is online via WebSocket.
               </p>
             </div>
           </div>
           <Link
             to="/devices"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+            className="font-semibold text-amber-900 underline underline-offset-2 hover:text-black"
           >
-            <span>Go to Devices</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            Go to Devices →
           </Link>
         </div>
       )}
 
-      {/* Project API Keys Section */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-100">Project API Keys</h2>
-            <p className="text-xs text-zinc-400">
-              Create and revoke <code>rly_live_...</code> keys scoped exclusively to this project.
-            </p>
-          </div>
-          <span className="font-mono text-xs text-zinc-500">
+          <h2 className="text-sm font-semibold text-[#111111]">API keys</h2>
+          <span className="font-mono text-xs tabular-nums text-[#71717A]">
             {keys.filter((k) => k.isActive).length} active
           </span>
         </div>
 
         {error ? (
-          <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-sm text-rose-200">
+          <div className="border-l-2 border-red-600 bg-red-50 px-4 py-3 text-xs text-red-900">
             {error}
           </div>
         ) : loading && keys.length === 0 ? (
-          <div className="flex items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/40 py-16 text-sm text-zinc-400">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
-            <span>Loading API keys...</span>
+          <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
+            <span>Loading keys...</span>
           </div>
         ) : keys.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-500">
-              <KeyRound className="h-6 w-6" />
-            </div>
-            <h3 className="mt-4 text-sm font-semibold text-zinc-200">
-              No API keys in {project?.name || 'this project'}
-            </h3>
-            <p className="mt-1 max-w-sm text-xs text-zinc-500">
-              Generate a live API key here once an Android relay device is online.
+          <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white px-6 py-14 text-center">
+            <p className="text-sm font-semibold text-[#111111]">No API keys yet</p>
+            <p className="mt-1 text-xs text-[#71717A]">
+              Generate an <code>rly_live_</code> key here once an Android relay is online.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-900/50">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-zinc-800 bg-zinc-950/70 text-xs uppercase tracking-wider text-zinc-500">
-                  <th className="px-5 py-3 font-medium">Name</th>
-                  <th className="px-5 py-3 font-medium">Prefix</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Last Used</th>
-                  <th className="px-5 py-3 font-medium">Revoked At</th>
-                  <th className="px-5 py-3 text-right font-medium">Action</th>
+          <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+            <table className="w-full min-w-[700px] border-collapse text-left text-sm">
+              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+                <tr>
+                  <th className="px-5 py-3">Name</th>
+                  <th className="px-5 py-3">Prefix</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Last used</th>
+                  <th className="px-5 py-3">Revoked</th>
+                  <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/80">
+              <tbody className="divide-y divide-[#E5E5E5]">
                 {keys.map((keyDoc) => {
                   const keyId = getEntityId(keyDoc);
                   const active = Boolean(keyDoc.isActive);
                   return (
-                    <tr key={keyId} className="hover:bg-zinc-900/60">
-                      <td className="px-5 py-4 font-medium text-zinc-100">{keyDoc.name}</td>
-                      <td className="px-5 py-4">
-                        <code className="rounded bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-300">
-                          {keyDoc.prefix}...
-                        </code>
+                    <tr key={keyId} className="transition hover:bg-[#FAFAFA]">
+                      <td className="px-5 py-3.5 font-medium text-[#111111]">{keyDoc.name}</td>
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#52525B]">
+                        {keyDoc.prefix}...
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-3.5">
                         {active ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
                             Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-300">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#D4D4D8]" />
                             Revoked
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-xs text-zinc-400">
+                      <td className="px-5 py-3.5 text-xs tabular-nums text-[#71717A]">
                         {formatDateTime(keyDoc.lastUsedAt)}
                       </td>
-                      <td className="px-5 py-4 text-xs text-zinc-400">
+                      <td className="px-5 py-3.5 text-xs tabular-nums text-[#71717A]">
                         {keyDoc.revokedAt ? formatDateTime(keyDoc.revokedAt) : '—'}
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        {active ? (
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {active && (
+                            <button
+                              type="button"
+                              disabled={revokingId === keyId}
+                              onClick={() => handleRevoke(keyDoc)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-amber-800 transition hover:border-amber-200 hover:bg-amber-50 disabled:opacity-50"
+                              title="Disable key without deleting its audit record"
+                            >
+                              {revokingId === keyId ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Ban className="h-3 w-3" />
+                              )}
+                              <span>Revoke</span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            disabled={revokingId === keyId}
-                            onClick={() => handleRevoke(keyDoc)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-60"
+                            disabled={deletingKeyId === keyId}
+                            onClick={() => handleDeleteKey(keyDoc)}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                            title="Permanently delete API key"
                           >
-                            {revokingId === keyId ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            {deletingKeyId === keyId ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
                             ) : (
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3 w-3" />
                             )}
-                            <span>Revoke</span>
+                            <span>Delete</span>
                           </button>
-                        ) : (
-                          <span className="text-xs text-zinc-600">—</span>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -330,40 +414,41 @@ export default function ProjectDetail() {
         )}
       </section>
 
-      {/* Generate API Key Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           onClick={() => !creating && setCreateOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-700/80 bg-zinc-900 p-6 shadow-2xl"
+            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-100">Generate API Key</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-[#111111]">
+                Create API key
+              </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                className="rounded-md p-1 text-[#71717A] hover:bg-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-400">
-              Scoped to <strong className="text-zinc-200">{project?.name}</strong>. The raw key
-              will be shown only once.
+            <p className="mt-1 text-xs text-[#71717A]">
+              Scoped to <strong className="text-[#111111]">{project?.name}</strong>. Shown only once
+              after creation.
             </p>
 
             <form onSubmit={handleGenerate} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="detail-api-key-name"
-                  className="mb-1.5 block text-xs font-medium text-zinc-300"
+                  className="mb-1.5 block text-xs font-medium text-[#111111]"
                 >
-                  Key Name
+                  Key name
                 </label>
                 <input
                   id="detail-api-key-name"
@@ -373,7 +458,7 @@ export default function ProjectDetail() {
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
                   placeholder="e.g. Production Backend"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -382,17 +467,17 @@ export default function ProjectDetail() {
                   type="button"
                   onClick={() => setCreateOpen(false)}
                   disabled={creating}
-                  className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60"
                 >
                   {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Generate Key</span>
+                  <span>Create key</span>
                 </button>
               </div>
             </form>
@@ -400,16 +485,84 @@ export default function ProjectDetail() {
         </div>
       )}
 
-      {/* One-time API Key Secret Modal */}
+      {editOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !updatingProject && setEditOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold tracking-tight text-[#111111]">
+                Edit project
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="rounded-md p-1 text-[#71717A] hover:bg-[#F4F4F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#71717A]">
+              Rename this project. Its slug updates automatically.
+            </p>
+
+            <form onSubmit={handleUpdateProject} className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="edit-project-name"
+                  className="mb-1.5 block text-xs font-medium text-[#111111]"
+                >
+                  Project name
+                </label>
+                <input
+                  id="edit-project-name"
+                  type="text"
+                  autoFocus
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(false)}
+                  disabled={updatingProject}
+                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingProject || !editName.trim()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#18181B] px-4 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60"
+                >
+                  {updatingProject && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>Save changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <OneTimeSecretModal
         open={Boolean(secretData?.secret)}
         onClose={() => setSecretData(null)}
-        title="API Key Generated"
+        title="API key created"
         label={secretData?.project ? `Project: ${secretData.project}` : undefined}
         secret={secretData?.secret}
-        warning="This API key will never be shown again. Store it securely in your server environment as x-api-key."
+        warning="Store this key now. For security reasons it will never be shown again."
         extraMeta={[
-          { key: 'Key Name', value: secretData?.name || '—' },
+          { key: 'Name', value: secretData?.name || '—' },
           { key: 'Prefix', value: secretData?.prefix || '—' },
           { key: 'Header', value: 'x-api-key' },
         ]}

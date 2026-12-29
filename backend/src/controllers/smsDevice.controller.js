@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import SmsDevice from '../models/smsDevice.model.js';
+import { disconnectDeviceSocket } from '../ws/smsRelay.ws.js';
 
 function hashDeviceKey(rawKey) {
   const pepper = process.env.DEVICE_KEY_PEPPER || '';
@@ -81,5 +82,23 @@ export async function toggleDeviceActive(req, res) {
     return res.json({ device: updated });
   } catch {
     return res.status(500).json({ error: 'Failed to update device status' });
+  }
+}
+
+export async function deleteDevice(req, res) {
+  try {
+    const userId = req.user?._id || req.user?.id || req.userId;
+    const { deviceId } = req.params;
+
+    const deleted = await SmsDevice.findOneAndDelete({ _id: deviceId, userId });
+    if (!deleted) {
+      return res.status(404).json({ error: 'Device not found' });
+    }
+
+    disconnectDeviceSocket(deviceId);
+
+    return res.status(200).json({ message: 'Device removed', id: deviceId });
+  } catch {
+    return res.status(500).json({ error: 'Failed to remove SMS device' });
   }
 }
