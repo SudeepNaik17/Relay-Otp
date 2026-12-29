@@ -20,7 +20,7 @@ Send and verify short-lived SMS login codes directly through your own paired And
   <img src="https://img.shields.io/badge/Express-5-20232A?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
   <img src="https://img.shields.io/badge/MongoDB-Mongoose-20232A?style=flat-square&logo=mongodb&logoColor=47A248" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Redis-ioredis-20232A?style=flat-square&logo=redis&logoColor=DC382D" alt="Redis" />
-  <img src="https://img.shields.io/badge/Open%20Source-Welcome-0F766E?style=flat-square" alt="Open Source" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0F766E?style=flat-square" alt="MIT License" /></a>
 </p>
 
 [Live Website](https://relay-otp.vercel.app) · [Documentation](https://relay-otp.vercel.app/docs) · [Download Relay APK](https://relay-otp.vercel.app/downloads/relay-otp.apk) · [Report Bug](https://github.com/SudeepNaik17/Relay-Otp/issues)
@@ -107,15 +107,22 @@ All gateway routes authenticate with your project key via the `x-api-key` header
 
 #### Send Code (`POST /api/v1/otp/send`)
 
-```bash
-curl -X POST "https://relay-otp.onrender.com/api/v1/otp/send" \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: rly_live_your_api_key" \
-  -d '{
-    "phone": "+919876543210",
-    "ttlSeconds": 300,
-    "template": "Your code is {{otp}}. Valid for {{minutes}} min."
-  }'
+```js
+const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/send', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': process.env.RELAY_API_KEY,
+  },
+  body: JSON.stringify({
+    phone: '+919876543210',
+    ttlSeconds: 300,
+    template: 'Your code is {{otp}}. Valid for {{minutes}} min.',
+  }),
+});
+
+const data = await res.json();
+console.log(res.status, data);
 ```
 
 ```json
@@ -128,14 +135,21 @@ curl -X POST "https://relay-otp.onrender.com/api/v1/otp/send" \
 
 #### Verify Code (`POST /api/v1/otp/verify`)
 
-```bash
-curl -X POST "https://relay-otp.onrender.com/api/v1/otp/verify" \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: rly_live_your_api_key" \
-  -d '{
-    "phone": "+919876543210",
-    "otp": "482910"
-  }'
+```js
+const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/verify', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': process.env.RELAY_API_KEY,
+  },
+  body: JSON.stringify({
+    phone: '+919876543210',
+    otp: '482910',
+  }),
+});
+
+const data = await res.json();
+console.log(data);
 ```
 
 ```json
@@ -147,9 +161,15 @@ curl -X POST "https://relay-otp.onrender.com/api/v1/otp/verify" \
 
 #### Check Relay Status (`GET /api/v1/otp/relay-status`)
 
-```bash
-curl "https://relay-otp.onrender.com/api/v1/otp/relay-status" \
-  -H "x-api-key: rly_live_your_api_key"
+```js
+const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/relay-status', {
+  headers: {
+    'x-api-key': process.env.RELAY_API_KEY,
+  },
+});
+
+const data = await res.json();
+console.log(data);
 ```
 
 ```json
@@ -357,7 +377,7 @@ Please open an [issue](https://github.com/SudeepNaik17/Relay-Otp/issues) first f
 
 ## License
 
-Relay-Otp is open-source software maintained by [@SudeepNaik17](https://github.com/SudeepNaik17). Add a `LICENSE` file (for example, MIT or Apache-2.0) to explicitly specify redistribution and usage terms.
+This project is open source under the [MIT License](./LICENSE).
 
 ---
 

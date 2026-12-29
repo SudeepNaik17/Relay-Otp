@@ -9,11 +9,11 @@ import { DEFAULT_OTP_TEMPLATE } from '../utils/format';
 const PROD_WS_URL = 'wss://relay-otp.onrender.com/ws/sms-device';
 
 const LANGUAGES = [
-  { id: 'curl', label: 'cURL', ext: 'bash' },
   { id: 'node', label: 'Node.js', ext: 'js' },
   { id: 'python', label: 'Python', ext: 'py' },
   { id: 'java', label: 'Java', ext: 'java' },
   { id: 'go', label: 'Go', ext: 'go' },
+  { id: 'curl', label: 'cURL', ext: 'bash' },
 ];
 
 const DOC_NAV = [
@@ -297,7 +297,7 @@ function DarkCodeBlock({ label, code, language, onLanguageChange }) {
 export default function Docs() {
   const { user } = useAuth();
   const [activeId, setActiveId] = useState('overview');
-  const [lang, setLang] = useState('curl');
+  const [lang, setLang] = useState('node');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const base = DISPLAY_API_BASE;
