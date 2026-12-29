@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../middlewares/auth.middleware";
+import { requireAuth } from "../middlewares/auth.middleware.js";
 import {createProject,createApiKey,listProjects
     ,listApiKeys,revokeApiKey
 } from '../controllers/project.controller.js';

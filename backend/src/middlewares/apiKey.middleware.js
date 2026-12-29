@@ -1,43 +1,61 @@
 import crypto from 'crypto';
 import ApiKey from '../models/apiKey.model.js';
+import Project from '../models/project.model.js';
+import SmsDevice from '../models/smsDevice.model.js';
 
 function hashApiKey(rawKey) {
-  const pepper = process.env.API_KEY_PEPPER || process.env.JWT_SECRET;
+  const pepper = process.env.API_KEY_PEPPER || process.env.DEVICE_KEY_PEPPER || '';
   return crypto.createHmac('sha256', pepper).update(rawKey).digest('hex');
+}
+
+function timingSafeHexEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 }
 
 export async function requireApiKey(req, res, next) {
   try {
-    const auth = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : req.headers['x-api-key'];
+    const authHeader = req.headers.authorization || '';
+    const bearerKey = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const rawKey = req.headers['x-api-key']?.toString().trim() || bearerKey;
 
-    if (!token || !token.startsWith('rly_live_')) {
-      return res.status(401).json({ code: 'INVALID_API_KEY', message: 'Live API key required' });
+    if (!rawKey || !rawKey.startsWith('rly_live_')) {
+      return res.status(401).json({ error: 'Valid API key is required' });
     }
 
-    const prefix = token.slice(0, 16);
-    const keyHash = hashApiKey(token);
+    const computedHash = hashApiKey(rawKey);
+    const keyDoc = await ApiKey.findOne({ keyHash: computedHash, isActive: true });
 
-    const record = await ApiKey.findOne({
-      prefix,
-      keyHash,
+    if (!keyDoc || !timingSafeHexEqual(keyDoc.keyHash, computedHash)) {
+      return res.status(401).json({ error: 'Invalid or revoked API key' });
+    }
+
+    const project = await Project.findOne({
+      _id: keyDoc.projectId,
+      userId: keyDoc.userId,
       isActive: true,
-      revokedAt: null,
     });
 
-    if (!record) {
-      return res.status(401).json({ code: 'INVALID_API_KEY', message: 'Invalid or revoked API key' });
+    if (!project) {
+      return res.status(403).json({ error: 'Project is inactive or missing' });
     }
 
-    record.lastUsedAt = new Date();
-    await record.save();
+    const onlineDevice = await SmsDevice.findOne({
+      userId: keyDoc.userId,
+      isOnline: true,
+    });
 
-    req.userId = String(record.userId);
-    req.projectId = String(record.projectId);
-    req.apiKeyId = String(record.id);
+    if (!onlineDevice) {
+      return res.status(503).json({ error: 'No online Android SMS relay device connected' });
+    }
+
+    ApiKey.updateOne({ _id: keyDoc._id }, { $set: { lastUsedAt: new Date() } }).catch(() => {});
+
+    req.apiKey = keyDoc;
+    req.project = project;
+    req.relayDevice = onlineDevice;
     return next();
-  } catch (err) {
-    console.error('API_KEY_AUTH_ERROR:', err);
-    return res.status(500).json({ message: 'API key verification failed' });
+  } catch {
+    return res.status(500).json({ error: 'API key verification failed' });
   }
 }

@@ -14,7 +14,7 @@ const startServer= async()=>{
         await connectDB();
         const redis=getRedis();
 
-        redis.ping();
+        await redis.ping();
 
         //server start
         server.listen(PORT,()=>{

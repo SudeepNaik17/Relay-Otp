@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import projectModel from '../models/project.model';
-import apiKeyModel from '../models/apiKey.model';
-import smsDeviceModel from '../models/smsDevice.model';
+import projectModel from '../models/project.model.js';
+import apiKeyModel from '../models/apiKey.model.js';
+import smsDeviceModel from '../models/smsDevice.model.js';
 
 function slugify(name) {
   return name
