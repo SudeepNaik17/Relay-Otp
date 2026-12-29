@@ -103,7 +103,7 @@ export default function Projects() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">Projects</h1>
           <p className="mt-1 text-sm text-[#71717A]">
@@ -116,7 +116,7 @@ export default function Projects() {
             type="button"
             onClick={() => refreshProjects({ silent: false })}
             disabled={projectsLoading}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${projectsLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -140,7 +140,7 @@ export default function Projects() {
       )}
 
       {projectsLoading && projects.length === 0 ? (
-        <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+        <div className="flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white py-16 text-xs text-[#71717A]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
           <span>Loading projects...</span>
         </div>
@@ -160,9 +160,9 @@ export default function Projects() {
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+        <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+            <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
               <tr>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Slug</th>
@@ -171,7 +171,7 @@ export default function Projects() {
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5]">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {projects.map((project) => {
                 const id = getEntityId(project);
                 const busy = deletingId === id;
@@ -196,7 +196,7 @@ export default function Projects() {
                         <button
                           type="button"
                           onClick={(e) => openEditModal(e, project)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                           title="Rename project"
                         >
                           <Pencil className="h-3 w-3" />
@@ -206,7 +206,7 @@ export default function Projects() {
                           type="button"
                           disabled={busy}
                           onClick={(e) => handleDelete(e, project)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
                           title="Delete project"
                         >
                           {busy ? (
@@ -238,7 +238,7 @@ export default function Projects() {
           onClick={() => !saving && setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -275,7 +275,7 @@ export default function Projects() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Acme Auth Production"
-                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+                  className="h-10 w-full rounded-md border border-[#E4E4E7] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -284,7 +284,7 @@ export default function Projects() {
                   type="button"
                   onClick={() => setModalOpen(false)}
                   disabled={saving}
-                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                  className="h-9 rounded-md border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>

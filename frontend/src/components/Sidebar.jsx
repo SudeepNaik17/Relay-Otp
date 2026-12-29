@@ -33,11 +33,11 @@ export default function Sidebar({ open, onClose }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-[#E5E5E5] bg-[#FAFAFA] transition-transform duration-150 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-[#E4E4E7] bg-[#FAFAFA] transition-transform duration-150 lg:static lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-[#E5E5E5] px-4">
+        <div className="flex h-14 items-center justify-between border-b border-[#E4E4E7] px-4">
           <NavLink to="/overview" onClick={onClose}>
             <BrandMark size="sm" />
           </NavLink>
@@ -64,7 +64,7 @@ export default function Sidebar({ open, onClose }) {
                 className={({ isActive }) =>
                   `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
                     isActive
-                      ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-inset ring-[#E5E5E5]'
+                      ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-inset ring-[#E4E4E7]'
                       : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]'
                   }`
                 }
@@ -85,7 +85,7 @@ export default function Sidebar({ open, onClose }) {
             ))}
           </div>
 
-          <div className="mt-6 border-t border-[#E5E5E5] pt-4">
+          <div className="mt-6 border-t border-[#E4E4E7] pt-4">
             <p className="mb-1.5 px-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
               Resources
             </p>
@@ -100,7 +100,7 @@ export default function Sidebar({ open, onClose }) {
           </div>
         </nav>
 
-        <div className="border-t border-[#E5E5E5] px-4 py-3.5 text-[11px] text-[#71717A]">
+        <div className="border-t border-[#E4E4E7] px-4 py-3.5 text-[11px] text-[#71717A]">
           <div className="flex items-center gap-2 font-medium text-[#52525B]">
             <span
               className={`h-1.5 w-1.5 rounded-full ${

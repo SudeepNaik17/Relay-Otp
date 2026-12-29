@@ -187,7 +187,7 @@ export default function ProjectDetail() {
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Projects</span>
         </Link>
-        <div className="rounded-lg border border-[#E5E5E5] bg-white p-12 text-center">
+        <div className="rounded-lg border border-[#E4E4E7] bg-white p-12 text-center">
           <p className="text-sm font-semibold text-[#111111]">Project not found</p>
           <p className="mt-1 text-xs text-[#71717A]">
             This project may have been deleted or belongs to another account.
@@ -199,7 +199,7 @@ export default function ProjectDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E5E5E5] pb-5">
+      <div className="border-b border-[#E4E4E7] pb-5">
         <Link
           to="/projects"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A] transition hover:text-[#111111]"
@@ -232,7 +232,7 @@ export default function ProjectDetail() {
                 setEditOpen(true);
               }}
               disabled={!project}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] disabled:opacity-50"
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>Edit</span>
@@ -242,7 +242,7 @@ export default function ProjectDetail() {
               type="button"
               onClick={handleDeleteProject}
               disabled={!project || deletingProject}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
             >
               {deletingProject ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -259,7 +259,7 @@ export default function ProjectDetail() {
                 loadKeys({ silent: false });
               }}
               disabled={loading}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -318,7 +318,7 @@ export default function ProjectDetail() {
             {error}
           </div>
         ) : loading && keys.length === 0 ? (
-          <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+          <div className="flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white py-16 text-xs text-[#71717A]">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
             <span>Loading keys...</span>
           </div>
@@ -330,9 +330,9 @@ export default function ProjectDetail() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+          <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
             <table className="w-full min-w-[700px] border-collapse text-left text-sm">
-              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+              <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
                 <tr>
                   <th className="px-5 py-3">Name</th>
                   <th className="px-5 py-3">Prefix</th>
@@ -342,7 +342,7 @@ export default function ProjectDetail() {
                   <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E5E5]">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {keys.map((keyDoc) => {
                   const keyId = getEntityId(keyDoc);
                   const active = Boolean(keyDoc.isActive);
@@ -378,7 +378,7 @@ export default function ProjectDetail() {
                               type="button"
                               disabled={revokingId === keyId}
                               onClick={() => handleRevoke(keyDoc)}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-amber-800 transition hover:border-amber-200 hover:bg-amber-50 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-amber-800 transition hover:border-amber-200 hover:bg-amber-50 disabled:opacity-50"
                               title="Disable key without deleting its audit record"
                             >
                               {revokingId === keyId ? (
@@ -393,7 +393,7 @@ export default function ProjectDetail() {
                             type="button"
                             disabled={deletingKeyId === keyId}
                             onClick={() => handleDeleteKey(keyDoc)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
                             title="Permanently delete API key"
                           >
                             {deletingKeyId === keyId ? (
@@ -422,7 +422,7 @@ export default function ProjectDetail() {
           onClick={() => !creating && setCreateOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -458,7 +458,7 @@ export default function ProjectDetail() {
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
                   placeholder="e.g. Production Backend"
-                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+                  className="h-10 w-full rounded-md border border-[#E4E4E7] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -467,7 +467,7 @@ export default function ProjectDetail() {
                   type="button"
                   onClick={() => setCreateOpen(false)}
                   disabled={creating}
-                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                  className="h-9 rounded-md border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>
@@ -493,7 +493,7 @@ export default function ProjectDetail() {
           onClick={() => !updatingProject && setEditOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -527,7 +527,7 @@ export default function ProjectDetail() {
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+                  className="h-10 w-full rounded-md border border-[#E4E4E7] bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -536,7 +536,7 @@ export default function ProjectDetail() {
                   type="button"
                   onClick={() => setEditOpen(false)}
                   disabled={updatingProject}
-                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                  className="h-9 rounded-md border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>

@@ -41,7 +41,7 @@ export default function ToastContainer() {
           <div
             key={toast.id}
             role={toast.type === 'error' ? 'alert' : 'status'}
-            className="animate-toast-in relative flex items-start gap-3 overflow-hidden rounded-lg border border-[#E5E5E5] bg-white p-3.5 pl-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.18)]"
+            className="animate-toast-in relative flex items-start gap-3 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white p-3.5 pl-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.18)]"
           >
             <span className={`absolute inset-y-0 left-0 w-1 ${cfg.bar}`} aria-hidden="true" />
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.iconColor}`} />

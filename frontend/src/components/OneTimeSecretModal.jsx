@@ -44,7 +44,7 @@ export default function OneTimeSecretModal({
       aria-modal="true"
       aria-labelledby="secret-modal-title"
     >
-      <div className="w-full max-w-lg rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-lg rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="secret-modal-title" className="text-lg font-semibold tracking-tight text-[#111111]">
@@ -90,7 +90,7 @@ export default function OneTimeSecretModal({
         </div>
 
         {extraMeta.length > 0 && (
-          <dl className="mt-4 divide-y divide-[#E5E5E5] rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3.5">
+          <dl className="mt-4 divide-y divide-[#E4E4E7] rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3.5">
             {extraMeta.map((row) => (
               <div key={row.key} className="flex items-center justify-between gap-3 py-2 text-xs">
                 <dt className="text-[#71717A]">{row.key}</dt>

@@ -138,7 +138,7 @@ export default function GoogleAuthButton({
             type="button"
             disabled={loading}
             onClick={handleFallback}
-            className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#111111] transition hover:bg-[#F4F4F5] disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E4E4E7] bg-white px-4 text-sm font-medium text-[#111111] transition hover:bg-[#F4F4F5] disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
             <span>{loading ? 'Authenticating...' : 'Continue with Google'}</span>
@@ -153,7 +153,7 @@ export default function GoogleAuthButton({
       type="button"
       disabled={loading}
       onClick={handleFallback}
-      className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#111111] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] disabled:opacity-60"
+      className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-[#E4E4E7] bg-white px-4 text-sm font-medium text-[#111111] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] disabled:opacity-60"
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
       <span>{loading ? 'Authenticating...' : 'Continue with Google'}</span>

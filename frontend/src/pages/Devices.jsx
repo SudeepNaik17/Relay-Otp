@@ -111,7 +111,7 @@ export default function Devices() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">Devices</h1>
           <p className="mt-1 text-sm text-[#71717A]">
@@ -129,7 +129,7 @@ export default function Devices() {
                 'Link this button to your hosted signed Relay-Otp Android APK.'
               );
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
           >
             <Download className="h-3.5 w-3.5 text-[#52525B]" />
             <span>Relay APK</span>
@@ -139,7 +139,7 @@ export default function Devices() {
             type="button"
             onClick={() => refreshDevices({ silent: false })}
             disabled={devicesLoading}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${devicesLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -170,7 +170,7 @@ export default function Devices() {
       )}
 
       {/* Compact WebSocket Endpoint Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E5E5] bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-white px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
             WebSocket endpoint
@@ -182,7 +182,7 @@ export default function Devices() {
         <button
           type="button"
           onClick={handleCopyWs}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
         >
           {wsCopied ? <Check className="h-3.5 w-3.5 text-[#0F766E]" /> : <Copy className="h-3.5 w-3.5" />}
           <span>{wsCopied ? 'Copied' : 'Copy'}</span>
@@ -196,7 +196,7 @@ export default function Devices() {
       )}
 
       {devicesLoading && devices.length === 0 ? (
-        <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+        <div className="flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white py-16 text-xs text-[#71717A]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
           <span>Loading devices...</span>
         </div>
@@ -217,9 +217,9 @@ export default function Devices() {
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+        <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+            <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
               <tr>
                 <th className="px-5 py-3">Label</th>
                 <th className="px-5 py-3">Prefix</th>
@@ -229,7 +229,7 @@ export default function Devices() {
                 <th className="px-5 py-3 text-right">Remove</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5]">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {devices.map((device) => {
                 const id = getEntityId(device);
                 const busy = togglingId === id;
@@ -283,7 +283,7 @@ export default function Devices() {
                         type="button"
                         disabled={removing}
                         onClick={() => handleRemoveDevice(device)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
                         title="Remove device"
                       >
                         {removing ? (
@@ -310,7 +310,7 @@ export default function Devices() {
           onClick={() => !pairing && setPairOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -345,7 +345,7 @@ export default function Devices() {
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. redmik50i"
-                  className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+                  className="h-10 w-full rounded-md border border-[#E4E4E7] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
                 />
               </div>
 
@@ -354,7 +354,7 @@ export default function Devices() {
                   type="button"
                   onClick={() => setPairOpen(false)}
                   disabled={pairing}
-                  className="h-9 rounded-md border border-[#E5E5E5] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
+                  className="h-9 rounded-md border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancel
                 </button>

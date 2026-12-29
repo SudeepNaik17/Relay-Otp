@@ -1,3 +1,5 @@
+export const DEFAULT_OTP_TEMPLATE = 'Your code is {{otp}}. Valid for {{minutes}} min.';
+
 export function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -41,7 +43,7 @@ export function renderOtpPreview(template, ttlSeconds, sampleOtp = '482910') {
   const base =
     typeof template === 'string' && template.trim()
       ? template.trim()
-      : 'Your OTP is {{otp}}. Valid for {{minutes}} min.';
+      : DEFAULT_OTP_TEMPLATE;
 
   let rendered = base
     .replaceAll('{{otp}}', sampleOtp)
@@ -49,7 +51,7 @@ export function renderOtpPreview(template, ttlSeconds, sampleOtp = '482910') {
     .replaceAll('{{minutes}}', String(minutes));
 
   if (!rendered.includes(sampleOtp)) {
-    rendered = `${rendered} OTP: ${sampleOtp}`.trim();
+    rendered = `${rendered} Code: ${sampleOtp}`.trim();
   }
   return rendered;
 }

@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Check, Copy, Menu, X } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
-import { DISPLAY_API_BASE, getDisplayWsHost } from '../api/client';
+import { DISPLAY_API_BASE } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { DEFAULT_OTP_TEMPLATE } from '../utils/format';
+
+const PROD_WS_URL = 'wss://relay-otp.onrender.com/ws/sms-device';
 
 const DOC_NAV = [
   {
@@ -18,9 +21,9 @@ const DOC_NAV = [
   {
     group: 'Endpoints',
     items: [
-      { id: 'send', label: 'Send OTP', badge: 'POST' },
-      { id: 'verify', label: 'Verify OTP', badge: 'POST' },
-      { id: 'status', label: 'Check Status', badge: 'GET' },
+      { id: 'send', label: 'Send code', badge: 'POST' },
+      { id: 'verify', label: 'Verify code', badge: 'POST' },
+      { id: 'status', label: 'Check status', badge: 'GET' },
     ],
   },
   {
@@ -36,13 +39,13 @@ const DOC_NAV = [
 const ALL_IDS = DOC_NAV.flatMap((g) => g.items.map((i) => i.id));
 
 const ERROR_ROWS = [
-  { code: '400', name: 'Bad Request', cause: 'Missing/invalid input, expired OTP, or wrong OTP code.' },
-  { code: '401', name: 'Unauthorized', cause: 'Missing, invalid, or revoked rly_live_... API key or session cookie.' },
-  { code: '403', name: 'Forbidden', cause: 'Associated project is inactive or missing.' },
-  { code: '404', name: 'Not Found', cause: 'No active OTP record for phone on /status, or project/device missing.' },
-  { code: '409', name: 'Conflict', cause: 'No online Android relay connected when generating a project API key.' },
-  { code: '429', name: 'Too Many Requests', cause: 'Exceeded 5 failed verification attempts for the current OTP.' },
-  { code: '503', name: 'Service Unavailable', cause: 'No open Android relay WebSocket socket available to send SMS.' },
+  { code: '400', name: 'Bad Request', cause: 'Missing or invalid input, expired code, or mismatch.' },
+  { code: '401', name: 'Unauthorized', cause: 'Missing, invalid, or revoked rly_live_... key or cookie.' },
+  { code: '403', name: 'Forbidden', cause: 'Project is inactive or inaccessible.' },
+  { code: '404', name: 'Not Found', cause: 'No active record for phone, or project/device missing.' },
+  { code: '409', name: 'Conflict', cause: 'No online Android relay when creating an API key.' },
+  { code: '429', name: 'Too Many Requests', cause: 'Exceeded 5 failed verify attempts for the active code.' },
+  { code: '503', name: 'Service Unavailable', cause: 'No open Android relay WebSocket socket available.' },
 ];
 
 export default function Docs() {
@@ -54,7 +57,6 @@ export default function Docs() {
   const [copiedKey, setCopiedKey] = useState('');
 
   const base = DISPLAY_API_BASE;
-  const wsHost = getDisplayWsHost();
 
   const snippets = useMemo(
     () => ({
@@ -62,14 +64,13 @@ export default function Docs() {
         title: 'Quickstart',
         curl: `curl -X POST ${base}/api/v1/otp/send \\
   -H "Content-Type: application/json" \\
-  -H "x-api-key: rly_live_your_key" \\
+  -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
     "phone": "+919876543210",
-    "ttlSeconds": 300
+    "ttlSeconds": 300,
+    "template": "${DEFAULT_OTP_TEMPLATE}"
   }'`,
-        node: `import { fetch } from 'undici';
-
-const res = await fetch('${base}/api/v1/otp/send', {
+        node: `const res = await fetch('${base}/api/v1/otp/send', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -78,6 +79,7 @@ const res = await fetch('${base}/api/v1/otp/send', {
   body: JSON.stringify({
     phone: '+919876543210',
     ttlSeconds: 300,
+    template: '${DEFAULT_OTP_TEMPLATE}',
   }),
 });
 
@@ -91,6 +93,7 @@ console.log(await res.json());`,
   body: JSON.stringify({
     phone: '+919876543210',
     ttlSeconds: 300,
+    template: '${DEFAULT_OTP_TEMPLATE}',
   }),
 });
 const data = await res.json();`,
@@ -105,11 +108,11 @@ const data = await res.json();`,
         title: 'POST /api/v1/otp/send',
         curl: `curl -X POST ${base}/api/v1/otp/send \\
   -H "Content-Type: application/json" \\
-  -H "x-api-key: rly_live_your_key" \\
+  -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
     "phone": "+919876543210",
     "ttlSeconds": 300,
-    "template": "Your OTP is {{otp}}. Valid for {{minutes}} min."
+    "template": "${DEFAULT_OTP_TEMPLATE}"
   }'`,
         node: `const res = await fetch('${base}/api/v1/otp/send', {
   method: 'POST',
@@ -120,7 +123,7 @@ const data = await res.json();`,
   body: JSON.stringify({
     phone: '+919876543210',
     ttlSeconds: 300,
-    template: 'Your OTP is {{otp}}. Valid for {{minutes}} min.',
+    template: '${DEFAULT_OTP_TEMPLATE}',
   }),
 });
 
@@ -137,10 +140,10 @@ const data = await res.json();`,
   body: JSON.stringify({
     phone: '+919876543210',
     ttlSeconds: 300,
-    template: 'Your OTP is {{otp}}. Valid for {{minutes}} min.',
+    template: '${DEFAULT_OTP_TEMPLATE}',
   }),
 });`,
-        responseStatus: '202 Accepted · or 503 Offline',
+        responseStatus: '202 Accepted · 503 Offline',
         response: `// 202 Accepted
 {
   "requestId": "otp_9f42c7e1a803b112",
@@ -157,7 +160,7 @@ const data = await res.json();`,
         title: 'POST /api/v1/otp/verify',
         curl: `curl -X POST ${base}/api/v1/otp/verify \\
   -H "Content-Type: application/json" \\
-  -H "x-api-key: rly_live_your_key" \\
+  -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
     "phone": "+919876543210",
     "otp": "482910"
@@ -170,7 +173,7 @@ const data = await res.json();`,
   },
   body: JSON.stringify({
     phone: '+919876543210',
-    otp: userSubmittedOtp,
+    otp: submittedCode,
   }),
 });
 
@@ -200,7 +203,7 @@ const { valid, requestId } = await res.json();`,
       status: {
         title: 'GET /api/v1/otp/status',
         curl: `curl "${base}/api/v1/otp/status?phone=%2B919876543210" \\
-  -H "x-api-key: rly_live_your_key"`,
+  -H "x-api-key: rly_live_••••••••••••"`,
         node: `const phone = encodeURIComponent('+919876543210');
 const res = await fetch(\`${base}/api/v1/otp/status?phone=\${phone}\`, {
   headers: { 'x-api-key': process.env.RELAY_API_KEY },
@@ -231,11 +234,10 @@ console.log(await res.json());`,
   -H "Content-Type: application/json" \\
   -b "token=<SESSION_COOKIE>" \\
   -d '{ "label": "redmik50i" }'`,
-        node: `// QR code payload scanned by the Android Relay APK
-const qrPayload = JSON.stringify({
+        node: `const qrPayload = JSON.stringify({
   v: 1,
-  wsUrl: 'ws://${wsHost}/ws/sms-device',
-  key: 'rly_dev_xxxxxxxxxxxxxxxxxxxxxxxx',
+  wsUrl: '${PROD_WS_URL}',
+  key: 'rly_dev_••••••••••••••••',
 });`,
         fetch: `const res = await fetch('${base}/api/devices/pair', {
   method: 'POST',
@@ -247,8 +249,8 @@ const { device, deviceKey } = await res.json();`,
         responseStatus: '201 Created',
         response: `{
   "v": 1,
-  "wsUrl": "ws://${wsHost}/ws/sms-device",
-  "key": "rly_dev_84f3c1e0b2a9d41f..."
+  "wsUrl": "${PROD_WS_URL}",
+  "key": "rly_dev_••••••••••••••••"
 }`,
       },
       auth: {
@@ -257,15 +259,13 @@ const { device, deviceKey } = await res.json();`,
   -H "Content-Type: application/json" \\
   -b "token=<SESSION_COOKIE>" \\
   -d '{ "name": "production-backend" }'`,
-        node: `// API keys are scoped to a project and require an online device
-const res = await fetch('${base}/api/projects/<PROJECT_ID>/keys', {
+        node: `const res = await fetch('${base}/api/projects/<PROJECT_ID>/keys', {
   method: 'POST',
   credentials: 'include',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ name: 'production-backend' }),
 });`,
-        fetch: `// Pass the returned rly_live_... secret as x-api-key
-headers: {
+        fetch: `headers: {
   'Content-Type': 'application/json',
   'x-api-key': process.env.RELAY_API_KEY,
 }`,
@@ -277,34 +277,32 @@ headers: {
       },
       websocket: {
         title: 'WebSocket Frame Spec',
-        curl: `# Connect with your paired rly_dev_... key
-wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
+        curl: `wscat -c "${PROD_WS_URL}?key=rly_dev_••••"`,
         node: `// Server -> Android device
 {
   "type": "SEND_SMS",
   "requestId": "otp_9f42c7e1a803b112",
   "phone": "+919876543210",
-  "message": "Your OTP is 482910. Valid for 5 min.",
+  "message": "Your code is 482910. Valid for 5 min.",
   "deviceId": "676f12ab34cd56ef78901234"
 }`,
-        fetch: `// Android device -> Server status ack
+        fetch: `// Android device -> Server ack
 {
   "type": "SMS_STATUS",
   "requestId": "otp_9f42c7e1a803b112",
-  "status": "SENT" // or "DELIVERED"
+  "status": "SENT"
 }`,
-        responseStatus: 'ws/sms-device',
-        response: `// Heartbeat & connection lifecycle
+        responseStatus: 'wss://relay-otp.onrender.com',
+        response: `- Endpoint:      ${PROD_WS_URL}
 - Ping interval: every 30s
 - Max payload:   64 KB
 - Close code:    4001 (replaced by newer socket)
-- Auth errors:   401 Unauthorized on upgrade`,
+- Auth error:    401 Unauthorized on upgrade`,
       },
     }),
-    [base, wsHost]
+    [base]
   );
 
-  // Sync hash on load
   useEffect(() => {
     const hash = location.hash.replace('#', '');
     if (hash && ALL_IDS.includes(hash)) {
@@ -315,7 +313,6 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
     }
   }, [location.hash]);
 
-  // Scroll spy for left nav & right code panel
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -326,7 +323,7 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
           setActiveId(visible[0].target.id);
         }
       },
-      { rootMargin: '-96px 0px -60% 0px', threshold: 0.05 }
+      { rootMargin: '-96px 0px -62% 0px', threshold: 0.05 }
     );
 
     ALL_IDS.forEach((id) => {
@@ -337,8 +334,7 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
     return () => observer.disconnect();
   }, []);
 
-  const currentSnippet =
-    snippets[activeId] || snippets.send;
+  const currentSnippet = snippets[activeId] || snippets.send;
 
   const jumpTo = (id) => {
     setActiveId(id);
@@ -359,33 +355,32 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
 
   return (
     <div className="min-h-screen bg-white text-[#111111]">
-      {/* Docs Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E5E5] bg-white/95 backdrop-blur-md">
-        <div className="flex h-14 items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-sm">
+        <div className="flex h-14 items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="rounded-md border border-[#E5E5E5] p-1.5 text-[#52525B] lg:hidden"
+              className="rounded-md border border-[#E4E4E7] p-1.5 text-[#52525B] lg:hidden"
               aria-label="Toggle documentation navigation"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
-            <Link to="/" className="flex items-center gap-2">
-              <BrandMark />
+            <Link to="/">
+              <BrandMark size="sm" />
             </Link>
-            <span className="h-4 w-px bg-[#E5E5E5]" />
+            <span className="h-4 w-px bg-[#E4E4E7]" />
             <span className="text-[13px] font-medium text-[#52525B]">Docs</span>
           </div>
 
-          <div className="flex items-center gap-3 text-[13px] font-medium">
+          <div className="flex items-center gap-4 text-[13px] font-medium">
             <Link to="/" className="hidden text-[#52525B] hover:text-[#111111] sm:inline">
               Home
             </Link>
             {user ? (
               <Link
                 to="/overview"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#18181B] px-3.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#18181B] px-3 text-xs font-medium text-white transition hover:bg-[#27272A]"
               >
                 <span>Console</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -397,7 +392,7 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex h-8 items-center rounded-md bg-[#18181B] px-3.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
+                  className="inline-flex h-8 items-center rounded-md bg-[#18181B] px-3 text-xs font-medium text-white transition hover:bg-[#27272A]"
                 >
                   Get started
                 </Link>
@@ -407,12 +402,11 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
         </div>
       </header>
 
-      {/* Mobile Nav Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-x-0 top-14 z-20 max-h-[75vh] overflow-y-auto border-b border-[#E5E5E5] bg-white px-5 py-4 shadow-lg lg:hidden">
+        <div className="fixed inset-x-0 top-14 z-20 max-h-[75vh] overflow-y-auto border-b border-[#E4E4E7] bg-white px-5 py-4 lg:hidden">
           {DOC_NAV.map((group) => (
             <div key={group.group} className="mb-4 last:mb-0">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+              <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 {group.group}
               </p>
               <div className="space-y-0.5">
@@ -439,14 +433,13 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
         </div>
       )}
 
-      {/* 3-Pane Stripe / Resend Layout */}
-      <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[240px_minmax(0,1fr)_420px]">
-        {/* Left Sticky Sidebar */}
-        <aside className="hidden border-r border-[#E5E5E5] bg-[#FAFAFA] lg:block">
-          <nav className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto px-5 py-8">
+      <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[224px_minmax(0,1fr)_400px]">
+        {/* Left Sticky TOC */}
+        <aside className="hidden border-r border-[#E4E4E7] bg-[#FAFAFA] lg:block">
+          <nav className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto px-4 py-7">
             {DOC_NAV.map((group) => (
-              <div key={group.group} className="mb-7 last:mb-0">
-                <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+              <div key={group.group} className="mb-6 last:mb-0">
+                <p className="mb-1.5 px-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A]">
                   {group.group}
                 </p>
                 <ul className="space-y-0.5">
@@ -457,13 +450,13 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
                         <button
                           type="button"
                           onClick={() => jumpTo(item.id)}
-                          className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] transition ${
+                          className={`flex w-full items-center justify-between rounded-r-md px-2.5 py-1.5 text-left text-[13px] transition ${
                             isActive
-                              ? 'bg-white font-medium text-[#0F766E] shadow-[inset_2px_0_0_#0F766E]'
-                              : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]'
+                              ? 'border-l-2 border-[#0F766E] bg-white font-medium text-[#0F766E]'
+                              : 'border-l-2 border-transparent text-[#52525B] hover:text-[#111111]'
                           }`}
                         >
-                          <span>{item.label}</span>
+                          <span className="truncate">{item.label}</span>
                           {item.badge && (
                             <span
                               className={`font-mono text-[10px] font-semibold ${
@@ -483,114 +476,100 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
           </nav>
         </aside>
 
-        {/* Center Editorial Reading Column */}
-        <main className="min-w-0 px-5 py-10 sm:px-10 lg:px-12 lg:py-12">
-          <article className="max-w-2xl space-y-16">
-            {/* Overview */}
+        {/* Center Prose Column */}
+        <main className="min-w-0 px-5 py-10 sm:px-9 lg:px-12 lg:py-12">
+          <article className="max-w-[660px] space-y-14">
             <section id="overview" className="scroll-mt-20">
-              <p className="font-mono text-xs font-medium text-[#0F766E]">API Reference</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#111111]">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#0F766E]">
+                Reference
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#111111]">
                 Relay-Otp Documentation
               </h1>
               <p className="mt-4 text-[15px] leading-[1.7] text-[#52525B]">
-                Relay-Otp is a minimal HTTP + WebSocket OTP gateway that sends SMS verification
-                codes through your own paired Android SIM card. It handles cryptographic OTP
-                generation, Redis TTL expiry, timing-safe verification, and attempt rate limiting.
+                Relay-Otp is a lightweight HTTP and WebSocket gateway that sends short-lived SMS
+                login codes through your own paired Android SIM card. It manages cryptographic code
+                generation, Redis TTL storage, timing-safe checks, and attempt limits.
               </p>
-              <div className="mt-6 border-l-2 border-[#0F766E] bg-[#F0FDFA] px-4 py-3 text-[13px] leading-relaxed text-[#134E4A]">
-                <strong>Base URL:</strong>{' '}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-xs">
-                  {base}
-                </code>{' '}
-                — all live OTP calls live under{' '}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-xs">
-                  /api/v1/otp/*
-                </code>
-                .
+              <div className="mt-6 border-l-2 border-[#0F766E] bg-[#FAFAFA] px-4 py-3 text-[13px] leading-relaxed text-[#52525B]">
+                <strong className="text-[#111111]">Base URL:</strong>{' '}
+                <code className="break-all font-mono text-xs text-[#111111]">{base}</code>
               </div>
             </section>
 
-            {/* Architecture */}
-            <section id="architecture" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">Architecture</h2>
+            <section id="architecture" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Architecture
+              </h2>
               <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Instead of forwarding OTPs to a third-party SMS aggregator, Relay-Otp keeps a
-                persistent WebSocket connection open to your Android phone running the Relay-Otp
-                APK:
+                Instead of paying carrier aggregator markups, Relay-Otp keeps a TLS WebSocket open
+                to your Android relay phone:
               </p>
-              <div className="mt-5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+              <p className="mt-4 overflow-x-auto rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-3 font-mono text-[11.5px] leading-relaxed text-[#111111]">
                 Your App → POST /api/v1/otp/send (x-api-key) → Express + Redis → WebSocket
-                (/ws/sms-device) → Android Phone SIM → Recipient SMS
-              </div>
+                (/ws/sms-device) → Android SIM → Recipient
+              </p>
               <p className="mt-4 text-[14px] leading-[1.7] text-[#52525B]">
-                OTPs are never stored in plaintext. The backend computes an HMAC-SHA256 digest of{' '}
-                <code>phone:otp</code> using <code>OTP_PEPPER</code> and stores only the digest in
-                Redis with an automatic expiration TTL.
+                Codes are never stored in plaintext. The server hashes <code>phone:code</code> with
+                HMAC-SHA256 and saves only the digest in Redis with an automatic expiry TTL.
               </p>
             </section>
 
-            {/* Auth & Keys */}
-            <section id="auth" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">Auth &amp; Keys</h2>
+            <section id="auth" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Auth &amp; Keys
+              </h2>
               <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Console management endpoints (<code>/api/projects</code>, <code>/api/devices</code>)
-                use an <code>httpOnly</code> JWT cookie issued after Google OAuth sign-in. Gateway
-                endpoints under <code>/api/v1/otp/*</code> use a project-scoped API key passed via
-                the <code>x-api-key</code> header.
+                Console access uses Google OAuth exclusively, issuing an <code>httpOnly</code> JWT
+                cookie. Gateway endpoints under <code>/api/v1/otp/*</code> accept a project-scoped
+                key via the <code>x-api-key</code> header.
               </p>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-[14px] leading-[1.65] text-[#52525B]">
+                <li>Keys start with <code>rly_live_</code> and are shown only once.</li>
+                <li>Manage keys strictly inside each project page (<code>/projects/:projectId</code>).</li>
                 <li>
-                  Keys use the prefix <code>rly_live_</code> and are stored only as HMAC-SHA256
-                  hashes.
-                </li>
-                <li>
-                  Projects and API keys are strictly separated from Devices. Open{' '}
-                  <code>/projects/:projectId</code> to generate or revoke keys.
-                </li>
-                <li>
-                  <strong>Online device gate:</strong> Generating a new API key returns{' '}
-                  <code>409 Conflict</code> if no paired Android relay device is currently online.
+                  Creating a key returns <code>409 Conflict</code> until at least one paired Android
+                  device is online.
                 </li>
               </ul>
             </section>
 
-            {/* Device Pairing & QR */}
-            <section id="pairing" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">
+            <section id="pairing" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
                 Device Pairing &amp; QR
               </h2>
               <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Pairing an Android phone is a standalone flow under <code>/devices</code>. Calling{' '}
-                <code>POST /api/devices/pair</code> returns a one-time <code>rly_dev_...</code> key
-                which the console encodes directly into a scannable QR code (also downloadable as
-                PNG).
+                Devices are paired under <code>/devices</code>. The returned one-time{' '}
+                <code>rly_dev_...</code> key is encoded into a scannable QR code pointing to your
+                production TLS relay socket:
               </p>
-              <div className="mt-5 overflow-x-auto rounded-lg border border-[#E5E5E5]">
+              <p className="mt-3 break-all font-mono text-xs text-[#0F766E]">{PROD_WS_URL}</p>
+              <div className="mt-5 overflow-x-auto rounded-md border border-[#E4E4E7]">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#71717A]">
+                  <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11.5px] font-medium text-[#71717A]">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Field</th>
-                      <th className="px-4 py-2.5 font-medium">Type</th>
-                      <th className="px-4 py-2.5 font-medium">Description</th>
+                      <th className="px-4 py-2">Field</th>
+                      <th className="px-4 py-2">Type</th>
+                      <th className="px-4 py-2">Description</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]">
+                  <tbody className="divide-y divide-[#E4E4E7]">
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">v</td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">number</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">QR payload schema version (1).</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">v</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">number</td>
+                      <td className="px-4 py-2 text-[#52525B]">Schema version (1).</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">wsUrl</td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">string</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">
-                        Full relay socket URL (<code>ws://{wsHost}/ws/sms-device</code>).
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">wsUrl</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">string</td>
+                      <td className="break-all px-4 py-2 text-[#52525B]">
+                        <code>{PROD_WS_URL}</code>
                       </td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">key</td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">string</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">key</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">string</td>
+                      <td className="px-4 py-2 text-[#52525B]">
                         One-time raw device key (<code>rly_dev_...</code>).
                       </td>
                     </tr>
@@ -599,49 +578,46 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
               </div>
             </section>
 
-            {/* Endpoint: Send */}
-            <section id="send" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <div className="flex items-center gap-2.5">
-                <span className="rounded bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F766E]">
-                  POST
-                </span>
+            <section id="send" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-semibold text-[#0F766E]">POST</span>
                 <code className="font-mono text-sm font-semibold text-[#111111]">
                   /api/v1/otp/send
                 </code>
               </div>
-              <h2 className="mt-3 text-xl font-bold tracking-[-0.02em] text-[#111111]">Send OTP</h2>
+              <h2 className="mt-2 text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Send code
+              </h2>
               <p className="mt-2 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Generates a cryptographically random 6-digit code, saves its hash in Redis, and
-                dispatches a <code>SEND_SMS</code> frame to an online Android relay device. Returns{' '}
-                <code>202 Accepted</code> immediately.
+                Generates a 6-digit code, saves its hash in Redis, and dispatches a{' '}
+                <code>SEND_SMS</code> frame to an online Android relay. Returns{' '}
+                <code>202 Accepted</code>.
               </p>
-              <div className="mt-5 overflow-x-auto rounded-lg border border-[#E5E5E5]">
+              <div className="mt-5 overflow-x-auto rounded-md border border-[#E4E4E7]">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#71717A]">
+                  <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11.5px] font-medium text-[#71717A]">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Body param</th>
-                      <th className="px-4 py-2.5 font-medium">Type</th>
-                      <th className="px-4 py-2.5 font-medium">Notes</th>
+                      <th className="px-4 py-2">Param</th>
+                      <th className="px-4 py-2">Type</th>
+                      <th className="px-4 py-2">Notes</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]">
+                  <tbody className="divide-y divide-[#E4E4E7]">
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">
-                        phone <span className="text-red-600">*</span>
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">string</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">Recipient number (e.g. +919876543210).</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">phone *</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">string</td>
+                      <td className="px-4 py-2 text-[#52525B]">E.164 recipient (e.g. +919876543210).</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">ttlSeconds</td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">number</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">Clamped to 30–900. Defaults to 300.</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">ttlSeconds</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">number</td>
+                      <td className="px-4 py-2 text-[#52525B]">30–900 seconds. Default 300.</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#111111]">template</td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-[#71717A]">string</td>
-                      <td className="px-4 py-2.5 text-[#52525B]">
-                        Optional SMS body supporting <code>{'{{otp}}'}</code>, <code>{'{{code}}'}</code>, and <code>{'{{minutes}}'}</code>.
+                      <td className="px-4 py-2 font-mono text-xs text-[#111111]">template</td>
+                      <td className="px-4 py-2 font-mono text-xs text-[#71717A]">string</td>
+                      <td className="px-4 py-2 text-[#52525B]">
+                        Defaults to <code>{DEFAULT_OTP_TEMPLATE}</code>
                       </td>
                     </tr>
                   </tbody>
@@ -649,84 +625,114 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
               </div>
             </section>
 
-            {/* Endpoint: Verify */}
-            <section id="verify" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <div className="flex items-center gap-2.5">
-                <span className="rounded bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F766E]">
-                  POST
-                </span>
+            <section id="verify" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-semibold text-[#0F766E]">POST</span>
                 <code className="font-mono text-sm font-semibold text-[#111111]">
                   /api/v1/otp/verify
                 </code>
               </div>
-              <h2 className="mt-3 text-xl font-bold tracking-[-0.02em] text-[#111111]">
-                Verify OTP
+              <h2 className="mt-2 text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Verify code
               </h2>
               <p className="mt-2 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Checks the submitted code with <code>crypto.timingSafeEqual</code>. Valid codes are
-                deleted immediately from Redis so they cannot be replayed. Failed attempts increment
-                up to 5 before returning <code>429</code>.
+                Compares the submitted code with <code>crypto.timingSafeEqual</code>. Valid codes
+                are deleted immediately from Redis. Exceeding 5 failed attempts returns{' '}
+                <code>429</code>.
               </p>
             </section>
 
-            {/* Endpoint: Status */}
-            <section id="status" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <div className="flex items-center gap-2.5">
-                <span className="rounded bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-700">
-                  GET
-                </span>
+            <section id="status" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-semibold text-sky-700">GET</span>
                 <code className="font-mono text-sm font-semibold text-[#111111]">
                   /api/v1/otp/status
                 </code>
               </div>
-              <h2 className="mt-3 text-xl font-bold tracking-[-0.02em] text-[#111111]">
-                Check Status
+              <h2 className="mt-2 text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Check status
               </h2>
               <p className="mt-2 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Pass <code>?phone=...</code> URL-encoded as a query parameter. Returns{' '}
-                <code>requestId</code>, <code>status</code>, <code>attempts</code>, and{' '}
-                <code>expiresInSeconds</code>, or <code>404</code> if expired or missing.
+                Pass <code>?phone=...</code> URL-encoded to read <code>requestId</code>,{' '}
+                <code>status</code>, <code>attempts</code>, and <code>expiresInSeconds</code>, or{' '}
+                <code>404</code> if expired or missing.
               </p>
             </section>
 
-            {/* Custom Templates */}
-            <section id="templates" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">
+            <section id="templates" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
                 Custom Templates
               </h2>
               <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
-                When omitting <code>template</code>, Relay-Otp uses{' '}
-                <code>Your OTP is {'{{otp}}'}. Valid for {'{{minutes}}'} min.</code> Supported
-                tokens are <code>{'{{otp}}'}</code>, <code>{'{{code}}'}</code> (alias), and{' '}
-                <code>{'{{minutes}}'}</code> (<code>Math.ceil(ttlSeconds / 60)</code>).
+                The recommended carrier-safe default message is:
               </p>
-              <div className="mt-4 border-l-2 border-[#18181B] bg-[#FAFAFA] px-4 py-3 text-[13px] leading-relaxed text-[#52525B]">
-                If your custom template omits both <code>{'{{otp}}'}</code> and{' '}
-                <code>{'{{code}}'}</code>, Relay-Otp automatically appends{' '}
-                <code>OTP: &lt;code&gt;</code> so the code is never lost.
+              <p className="mt-3 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 font-mono text-xs text-[#111111]">
+                {DEFAULT_OTP_TEMPLATE}
+              </p>
+              <div className="mt-5 overflow-x-auto rounded-md border border-[#E4E4E7]">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11.5px] font-medium text-[#71717A]">
+                    <tr>
+                      <th className="px-4 py-2">Token</th>
+                      <th className="px-4 py-2">Role</th>
+                      <th className="px-4 py-2">Output</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E4E7]">
+                    <tr>
+                      <td className="px-4 py-2 font-mono text-xs font-medium text-[#0F766E]">
+                        {'{{otp}}'}
+                      </td>
+                      <td className="px-4 py-2 text-[#111111]">Primary (required)</td>
+                      <td className="px-4 py-2 text-[#52525B]">Generated 6-digit code.</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2 font-mono text-xs text-[#52525B]">{'{{code}}'}</td>
+                      <td className="px-4 py-2 text-[#71717A]">Legacy alias</td>
+                      <td className="px-4 py-2 text-[#52525B]">Same 6-digit code.</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2 font-mono text-xs text-[#52525B]">
+                        {'{{minutes}}'}
+                      </td>
+                      <td className="px-4 py-2 text-[#71717A]">Expiry</td>
+                      <td className="px-4 py-2 text-[#52525B]">
+                        <code>Math.ceil(ttlSeconds / 60)</code>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-5 border-l-2 border-[#18181B] bg-[#FAFAFA] px-4 py-3 text-[13px] leading-relaxed text-[#52525B]">
+                <strong className="text-[#111111]">Carrier filtering tip:</strong> Avoid spam-prone
+                words such as &ldquo;OTP&rdquo;, &ldquo;verification&rdquo;, links, or excessive
+                punctuation in personal-SIM templates. Keep wording short and plain (e.g.{' '}
+                <code>{DEFAULT_OTP_TEMPLATE}</code>). If both <code>{'{{otp}}'}</code> and{' '}
+                <code>{'{{code}}'}</code> are omitted, the backend appends the code automatically.
               </div>
             </section>
 
-            {/* Error Codes */}
-            <section id="errors" className="scroll-mt-20 border-t border-[#E5E5E5] pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">Error Codes</h2>
-              <div className="mt-5 overflow-x-auto rounded-lg border border-[#E5E5E5]">
-                <table className="w-full min-w-[460px] border-collapse text-left text-[13px]">
-                  <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#71717A]">
+            <section id="errors" className="scroll-mt-20 border-t border-[#E4E4E7] pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                Error Codes
+              </h2>
+              <div className="mt-5 overflow-x-auto rounded-md border border-[#E4E4E7]">
+                <table className="w-full min-w-[420px] border-collapse text-left text-[13px]">
+                  <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11.5px] font-medium text-[#71717A]">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5 font-medium">Name</th>
-                      <th className="px-4 py-2.5 font-medium">Cause</th>
+                      <th className="px-4 py-2">Status</th>
+                      <th className="px-4 py-2">Name</th>
+                      <th className="px-4 py-2">Cause</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]">
+                  <tbody className="divide-y divide-[#E4E4E7]">
                     {ERROR_ROWS.map((row) => (
                       <tr key={row.code}>
-                        <td className="px-4 py-2.5 font-mono text-xs font-semibold text-[#111111] tabular-nums">
+                        <td className="px-4 py-2 font-mono text-xs font-semibold tabular-nums text-[#111111]">
                           {row.code}
                         </td>
-                        <td className="px-4 py-2.5 font-medium text-[#111111]">{row.name}</td>
-                        <td className="px-4 py-2.5 text-[#52525B]">{row.cause}</td>
+                        <td className="px-4 py-2 font-medium text-[#111111]">{row.name}</td>
+                        <td className="px-4 py-2 text-[#52525B]">{row.cause}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -734,92 +740,82 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
               </div>
             </section>
 
-            {/* WebSocket Protocol */}
-            <section id="websocket" className="scroll-mt-20 border-t border-[#E5E5E5] pb-16 pt-12">
-              <h2 className="text-xl font-bold tracking-[-0.02em] text-[#111111]">
+            <section id="websocket" className="scroll-mt-20 border-t border-[#E4E4E7] pb-16 pt-10">
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111111]">
                 WebSocket Protocol
               </h2>
               <p className="mt-3 text-[14.5px] leading-[1.7] text-[#52525B]">
-                Android relay clients authenticate during the HTTP upgrade request by passing{' '}
-                <code>?key=&lt;DEVICE_KEY&gt;</code> on <code>/ws/sms-device</code>. A newer
-                connection for the same device replaces the previous socket with close code{' '}
-                <code>4001</code>.
-              </p>
-              <p className="mt-3 text-[14px] leading-[1.7] text-[#52525B]">
-                The server sends ping frames every 30 seconds and increments daily counters when the
-                phone replies with <code>SMS_STATUS</code> frames containing <code>SENT</code> or{' '}
-                <code>DELIVERED</code>.
+                Android relays connect over TLS to{' '}
+                <code className="break-all">{PROD_WS_URL}?key=&lt;DEVICE_KEY&gt;</code>. Opening a
+                newer socket for the same device closes the previous connection with code{' '}
+                <code>4001</code>. Pings fire every 30 seconds.
               </p>
             </section>
           </article>
         </main>
 
-        {/* Right Sticky Dark Code Column */}
-        <aside className="border-t border-[#1E232A] bg-[#0B0D10] text-zinc-100 lg:border-l lg:border-t-0">
-          <div className="sticky top-14 flex h-auto flex-col gap-5 p-6 lg:h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
-            <div>
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                {currentSnippet.title}
-              </p>
+        {/* Right Sticky Code Rail */}
+        <aside className="min-w-0 border-t border-[#1E232A] bg-[#0B0D10] text-zinc-100 lg:border-l lg:border-t-0">
+          <div className="sticky top-14 flex flex-col gap-4 p-5 lg:h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+            <p className="truncate font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+              {currentSnippet.title}
+            </p>
 
-              {/* Request Panel */}
-              <div className="overflow-hidden rounded-lg border border-white/10 bg-[#101318]">
-                <div className="flex h-10 items-center justify-between border-b border-white/10 px-3">
-                  <div className="flex h-full items-center gap-4">
-                    {[
-                      { id: 'curl', label: 'cURL' },
-                      { id: 'node', label: 'Node.js' },
-                      { id: 'fetch', label: 'fetch' },
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setLang(t.id)}
-                        className={`relative flex h-full items-center text-xs font-medium transition ${
-                          lang === t.id ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
-                        }`}
-                      >
-                        {t.label}
-                        {lang === t.id && (
-                          <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-teal-400" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy('req', currentSnippet[lang])}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-zinc-400 transition hover:bg-white/10 hover:text-white"
-                  >
-                    {copiedKey === 'req' ? (
-                      <>
-                        <Check className="h-3 w-3 text-teal-400" />
-                        <span className="text-teal-300">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+            <div className="min-w-0 overflow-hidden rounded-lg border border-white/10 bg-[#101318]">
+              <div className="flex h-9 items-center justify-between border-b border-white/10 px-3">
+                <div className="flex h-full items-center gap-4">
+                  {[
+                    { id: 'curl', label: 'cURL' },
+                    { id: 'node', label: 'Node.js' },
+                    { id: 'fetch', label: 'fetch' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setLang(t.id)}
+                      className={`relative flex h-full items-center text-[11.5px] font-medium transition ${
+                        lang === t.id ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
+                      }`}
+                    >
+                      {t.label}
+                      {lang === t.id && (
+                        <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-teal-400" />
+                      )}
+                    </button>
+                  ))}
                 </div>
-                <pre className="overflow-x-auto p-4 font-mono text-[11.5px] leading-[1.65] text-zinc-200">
-                  <code>{currentSnippet[lang]}</code>
-                </pre>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('req', currentSnippet[lang])}
+                  className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                >
+                  {copiedKey === 'req' ? (
+                    <>
+                      <Check className="h-3 w-3 text-teal-400" />
+                      <span className="text-teal-300">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
               </div>
+              <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-[11.5px] leading-[1.65] text-zinc-200">
+                <code className="break-words">{currentSnippet[lang]}</code>
+              </pre>
             </div>
 
-            {/* Response Panel */}
-            <div className="overflow-hidden rounded-lg border border-white/10 bg-[#080A0D]">
+            <div className="min-w-0 overflow-hidden rounded-lg border border-white/10 bg-[#080A0D]">
               <div className="flex h-9 items-center justify-between border-b border-white/10 px-3">
-                <span className="font-mono text-[11px] text-zinc-400">
+                <span className="truncate font-mono text-[11px] text-zinc-400">
                   {currentSnippet.responseStatus}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy('res', currentSnippet.response)}
-                  className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                  className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] text-zinc-400 transition hover:bg-white/10 hover:text-white"
                 >
                   {copiedKey === 'res' ? (
                     <Check className="h-3 w-3 text-teal-400" />
@@ -829,8 +825,8 @@ wscat -c "ws://${wsHost}/ws/sms-device?key=rly_dev_..."`,
                   <span>{copiedKey === 'res' ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
-              <pre className="overflow-x-auto p-4 font-mono text-[11.5px] leading-[1.65] text-zinc-300">
-                <code>{currentSnippet.response}</code>
+              <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-[11.5px] leading-[1.65] text-zinc-300">
+                <code className="break-words">{currentSnippet.response}</code>
               </pre>
             </div>
           </div>

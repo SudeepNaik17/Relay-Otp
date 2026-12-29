@@ -72,7 +72,7 @@ export default function Overview() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">Overview</h1>
           <p className="mt-1 text-sm text-[#71717A]">
@@ -109,7 +109,7 @@ export default function Overview() {
       )}
 
       {/* Hairline KPI Strip */}
-      <div className="grid divide-y divide-[#E5E5E5] overflow-hidden rounded-lg border border-[#E5E5E5] bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+      <div className="grid divide-y divide-[#E4E4E7] overflow-hidden rounded-lg border border-[#E4E4E7] bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
         <div className="p-5">
           <p className="text-xs font-medium text-[#71717A]">Projects</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums text-[#111111]">
@@ -158,7 +158,7 @@ export default function Overview() {
             Documentation →
           </Link>
         </div>
-        <div className="divide-y divide-[#E5E5E5] rounded-lg border border-[#E5E5E5] bg-white">
+        <div className="divide-y divide-[#E4E4E7] rounded-lg border border-[#E4E4E7] bg-white">
           {checklist.map((item) => (
             <div
               key={item.title}
@@ -200,9 +200,9 @@ export default function Overview() {
               View all →
             </Link>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+          <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+              <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
                 <tr>
                   <th className="px-5 py-2.5">Name</th>
                   <th className="px-5 py-2.5">Slug</th>
@@ -210,7 +210,7 @@ export default function Overview() {
                   <th className="px-5 py-2.5 text-right">Created</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E5E5]">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {projects.slice(0, 5).map((p) => {
                   const id = getEntityId(p);
                   return (

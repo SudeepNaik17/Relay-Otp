@@ -10,20 +10,17 @@ export default function Login() {
   const { user, checking, authBusy, loginWithGoogle } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   const handleGoogleToken = useCallback(
     async (idToken) => {
-      setNotice('');
+      setError('');
       try {
         await loginWithGoogle(idToken);
-        toast.success('Signed in', 'Redirecting to your console.');
+        toast.success('Signed in', 'Welcome back to Relay-Otp.');
         navigate('/overview', { replace: true });
       } catch (err) {
-        setNotice(err.message || 'Google sign-in failed.');
+        setError(err.message || 'Google sign-in failed.');
         toast.error(err, 'Google sign-in failed');
       }
     },
@@ -32,7 +29,7 @@ export default function Login() {
 
   const handleGoogleError = useCallback(
     (msg) => {
-      setNotice(msg);
+      setError(msg);
       toast.error(msg, 'Google Sign-In');
     },
     [toast]
@@ -51,17 +48,9 @@ export default function Login() {
     return <Navigate to="/overview" replace />;
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const msg =
-      'The backend currently authenticates via Google OAuth (POST /api/user/google). Use "Continue with Google" below to sign in.';
-    setNotice(msg);
-    toast.warning('Google OAuth required', msg);
-  };
-
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#111111]">
-      <header className="border-b border-[#E5E5E5] bg-white">
+      <header className="border-b border-[#E4E4E7] bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Link to="/">
             <BrandMark />
@@ -77,86 +66,41 @@ export default function Login() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-5 py-14">
-        <div className="w-full max-w-[380px] rounded-xl border border-[#E5E5E5] bg-white p-7">
-          <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#111111]">
-            Sign in to Relay-Otp
+      <main className="flex flex-1 items-center justify-center px-5 py-16">
+        <div className="w-full max-w-[380px] rounded-lg border border-[#E4E4E7] bg-white p-8">
+          <h1 className="text-xl font-semibold tracking-[-0.025em] text-[#111111]">
+            Sign in
           </h1>
-          <p className="mt-1 text-[13px] text-[#71717A]">
-            Access your projects, paired Android relays, and OTP tester.
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
+            Continue with your Google account to access your Relay-Otp console. Sessions are stored
+            in an <code>httpOnly</code> cookie.
           </p>
 
-          {notice && (
+          {error && (
             <div
               role="alert"
-              className="mt-5 flex items-start gap-2 border-l-2 border-amber-500 bg-amber-50/80 px-3 py-2.5 text-xs leading-relaxed text-amber-900"
+              className="mt-5 flex items-start gap-2 border-l-2 border-red-600 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-900"
             >
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <span>{notice}</span>
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+              <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[#111111]">
-                Email
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-[#111111]">
-                Password
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="h-10 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] placeholder-[#A1A1AA] outline-none transition focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="h-10 w-full rounded-md bg-[#18181B] px-4 text-sm font-medium text-white transition hover:bg-[#27272A] disabled:opacity-60"
-            >
-              Sign in
-            </button>
-          </form>
-
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#E5E5E5]" />
-            <span className="text-[11px] uppercase tracking-wider text-[#A1A1AA]">or</span>
-            <div className="h-px flex-1 bg-[#E5E5E5]" />
+          <div className="mt-6">
+            <GoogleAuthButton
+              onToken={handleGoogleToken}
+              onError={handleGoogleError}
+              loading={authBusy}
+              text="continue_with"
+            />
           </div>
 
-          <GoogleAuthButton
-            onToken={handleGoogleToken}
-            onError={handleGoogleError}
-            loading={authBusy}
-            text="continue_with"
-          />
-
-          <p className="mt-6 text-center text-xs text-[#71717A]">
+          <div className="mt-6 border-t border-[#E4E4E7] pt-5 text-center text-xs text-[#71717A]">
             New to Relay-Otp?{' '}
             <Link to="/register" className="font-medium text-[#0F766E] hover:underline">
               Create an account
             </Link>
-          </p>
+          </div>
         </div>
       </main>
     </div>

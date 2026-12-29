@@ -95,7 +95,7 @@ export default function DeviceQrPairingModal({
       aria-modal="true"
       aria-labelledby="qr-pairing-title"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-[#E4E4E7] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="qr-pairing-title" className="text-lg font-semibold tracking-tight text-[#111111]">
@@ -141,12 +141,12 @@ export default function DeviceQrPairingModal({
             value={wsUrlInput}
             onChange={(e) => setWsUrlInput(e.target.value)}
             placeholder="ws://10.73.25.196:3000/ws/sms-device"
-            className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 font-mono text-xs text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
+            className="h-9 w-full rounded-md border border-[#E4E4E7] bg-white px-3 font-mono text-xs text-[#111111] outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15"
           />
         </div>
 
-        <div className="mt-4 flex flex-col items-center rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-5">
-          <div ref={qrWrapRef} className="rounded-lg border border-[#E5E5E5] bg-white p-3">
+        <div className="mt-4 flex flex-col items-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-5">
+          <div ref={qrWrapRef} className="rounded-lg border border-[#E4E4E7] bg-white p-3">
             <QRCodeCanvas
               value={qrPayload}
               size={196}
@@ -160,14 +160,14 @@ export default function DeviceQrPairingModal({
           <button
             type="button"
             onClick={handleDownloadPng}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
           >
             <Download className="h-3.5 w-3.5 text-[#52525B]" />
             <span>Download PNG</span>
           </button>
         </div>
 
-        <div className="mt-4 border-t border-[#E5E5E5] pt-3">
+        <div className="mt-4 border-t border-[#E4E4E7] pt-3">
           <button
             type="button"
             onClick={() => setShowManual((prev) => !prev)}

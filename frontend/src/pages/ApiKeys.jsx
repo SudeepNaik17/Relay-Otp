@@ -41,7 +41,7 @@ export default function ApiKeys() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#111111]">API keys</h1>
           <p className="mt-1 text-sm text-[#71717A]">
@@ -54,7 +54,7 @@ export default function ApiKeys() {
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
             aria-label="Filter by project"
-            className="h-9 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#111111] outline-none focus:border-[#0F766E]"
+            className="h-9 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#111111] outline-none focus:border-[#0F766E]"
           >
             {projects.length === 0 ? (
               <option value="">No projects</option>
@@ -71,7 +71,7 @@ export default function ApiKeys() {
             type="button"
             onClick={() => loadKeys({ silent: false })}
             disabled={loading || !selectedProjectId}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -108,7 +108,7 @@ export default function ApiKeys() {
           {error}
         </div>
       ) : loading && keys.length === 0 ? (
-        <div className="flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white py-16 text-xs text-[#71717A]">
+        <div className="flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white py-16 text-xs text-[#71717A]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F766E]" />
           <span>Loading keys...</span>
         </div>
@@ -129,9 +129,9 @@ export default function ApiKeys() {
           </Link>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E5E5E5] bg-white">
+        <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
           <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
+            <thead className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-xs font-medium text-[#71717A]">
               <tr>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Prefix</th>
@@ -140,7 +140,7 @@ export default function ApiKeys() {
                 <th className="px-5 py-3">Revoked</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5]">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {keys.map((keyDoc) => {
                 const active = Boolean(keyDoc.isActive);
                 return (
