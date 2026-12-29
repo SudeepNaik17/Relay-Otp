@@ -6,7 +6,7 @@ import {
   toggleDeviceActive,
 } from '../controllers/smsDevice.controller.js';
 
-const deviceRoute = Route();
+const deviceRoute = Router();
 
 deviceRoute.use(requireAuth);
 
