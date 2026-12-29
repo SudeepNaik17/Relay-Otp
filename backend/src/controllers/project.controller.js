@@ -146,7 +146,7 @@ export const listProjects = async (req,res)=>{
   const updated = await apiKeyModel.findOneAndUpdate(
       { _id: keyId, projectId, userId, isActive: true },
       { isActive: false, revokedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-keyHash');
     if (!updated) {
       return res.status(404).json({ error: 'API key not found or already revoked' });
@@ -182,7 +182,7 @@ export const updateProject = async (req, res) => {
     const updated = await projectModel.findOneAndUpdate(
       { _id: projectId, userId },
       { $set: { name: name.trim(), slug } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updated) {

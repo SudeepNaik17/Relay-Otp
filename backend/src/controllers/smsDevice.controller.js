@@ -72,7 +72,7 @@ export async function toggleDeviceActive(req, res) {
           ...(isActive ? {} : { isOnline: false }),
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-deviceKeyHash');
 
     if (!updated) {
