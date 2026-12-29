@@ -17,7 +17,7 @@ const PREVIEW_TABS = {
   -H "Content-Type: application/json" \\
   -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
-    "phone": "+919876543210",
+    "phone": "+91XXXXXXXXXX",
     "ttlSeconds": 300,
     "template": "${DEFAULT_OTP_TEMPLATE}"
   }'`,
@@ -37,7 +37,7 @@ const PREVIEW_TABS = {
   -H "Content-Type: application/json" \\
   -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
-    "phone": "+919876543210",
+    "phone": "+91XXXXXXXXXX",
     "otp": "482910"
   }'`,
     response: `{
@@ -49,9 +49,9 @@ const PREVIEW_TABS = {
     id: 'status',
     label: 'GET /status',
     method: 'GET',
-    path: '/api/v1/otp/status?phone=+919876543210',
+    path: '/api/v1/otp/status?phone=+91XXXXXXXXXX',
     status: '200 OK',
-    request: `curl "${DISPLAY_API_BASE}/api/v1/otp/status?phone=%2B919876543210" \\
+    request: `curl "${DISPLAY_API_BASE}/api/v1/otp/status?phone=%2B91XXXXXXXXXX" \\
   -H "x-api-key: rly_live_••••••••••••"`,
     response: `{
   "requestId": "otp_9f42c7e1a803b112",

@@ -95,7 +95,7 @@ fmt.Println(string(body))`,
   -H "Content-Type: application/json" \\
   -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
-    "phone": "+919876543210",
+    "phone": "+91XXXXXXXXXX",
     "ttlSeconds": 300,
     "template": "${DEFAULT_OTP_TEMPLATE}"
   }'`,
@@ -106,7 +106,7 @@ fmt.Println(string(body))`,
     'x-api-key': process.env.RELAY_API_KEY,
   },
   body: JSON.stringify({
-    phone: '+919876543210',
+    phone: '+91XXXXXXXXXX',
     ttlSeconds: 300,
     template: '${DEFAULT_OTP_TEMPLATE}',
   }),
@@ -122,7 +122,7 @@ res = requests.post(
         "x-api-key": os.environ["RELAY_API_KEY"],
     },
     json={
-        "phone": "+919876543210",
+        "phone": "+91XXXXXXXXXX",
         "ttlSeconds": 300,
         "template": "${DEFAULT_OTP_TEMPLATE}",
     },
@@ -130,7 +130,7 @@ res = requests.post(
 print(res.status_code, res.json())`,
       java: `String json = """
     {
-      "phone": "+919876543210",
+      "phone": "+91XXXXXXXXXX",
       "ttlSeconds": 300,
       "template": "${DEFAULT_OTP_TEMPLATE}"
     }
@@ -144,7 +144,7 @@ HttpRequest req = HttpRequest.newBuilder()
     .build();
 HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
 System.out.println(res.body());`,
-      go: `payload := []byte(\`{"phone":"+919876543210","ttlSeconds":300,"template":"${DEFAULT_OTP_TEMPLATE}"}\`)
+      go: `payload := []byte(\`{"phone":"+91XXXXXXXXXX","ttlSeconds":300,"template":"${DEFAULT_OTP_TEMPLATE}"}\`)
 req, _ := http.NewRequest("POST", "${base}/api/v1/otp/send", bytes.NewBuffer(payload))
 req.Header.Set("Content-Type", "application/json")
 req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
@@ -158,7 +158,7 @@ fmt.Println(string(body))`,
   -H "Content-Type: application/json" \\
   -H "x-api-key: rly_live_••••••••••••" \\
   -d '{
-    "phone": "+919876543210",
+    "phone": "+91XXXXXXXXXX",
     "otp": "482910"
   }'`,
       node: `const res = await fetch('${base}/api/v1/otp/verify', {
@@ -168,7 +168,7 @@ fmt.Println(string(body))`,
     'x-api-key': process.env.RELAY_API_KEY,
   },
   body: JSON.stringify({
-    phone: '+919876543210',
+    phone: '+91XXXXXXXXXX',
     otp: '482910',
   }),
 });
@@ -182,10 +182,10 @@ res = requests.post(
         "Content-Type": "application/json",
         "x-api-key": os.environ["RELAY_API_KEY"],
     },
-    json={"phone": "+919876543210", "otp": "482910"},
+    json={"phone": "+91XXXXXXXXXX", "otp": "482910"},
 )
 print(res.json())`,
-      java: `String json = "{\\"phone\\":\\"+919876543210\\",\\"otp\\":\\"482910\\"}";
+      java: `String json = "{\\"phone\\":\\"+91XXXXXXXXXX\\",\\"otp\\":\\"482910\\"}";
 HttpClient client = HttpClient.newHttpClient();
 HttpRequest req = HttpRequest.newBuilder()
     .uri(URI.create("${base}/api/v1/otp/verify"))
@@ -195,7 +195,7 @@ HttpRequest req = HttpRequest.newBuilder()
     .build();
 HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
 System.out.println(res.body());`,
-      go: `payload := []byte(\`{"phone":"+919876543210","otp":"482910"}\`)
+      go: `payload := []byte(\`{"phone":"+91XXXXXXXXXX","otp":"482910"}\`)
 req, _ := http.NewRequest("POST", "${base}/api/v1/otp/verify", bytes.NewBuffer(payload))
 req.Header.Set("Content-Type", "application/json")
 req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
@@ -205,9 +205,9 @@ body, _ := io.ReadAll(res.Body)
 fmt.Println(string(body))`,
     },
     status: {
-      curl: `curl "${base}/api/v1/otp/status?phone=%2B919876543210" \\
+      curl: `curl "${base}/api/v1/otp/status?phone=%2B91XXXXXXXXXX" \\
   -H "x-api-key: rly_live_••••••••••••"`,
-      node: `const phone = encodeURIComponent('+919876543210');
+      node: `const phone = encodeURIComponent('+91XXXXXXXXXX');
 const res = await fetch(\`${base}/api/v1/otp/status?phone=\${phone}\`, {
   headers: { 'x-api-key': process.env.RELAY_API_KEY },
 });
@@ -217,19 +217,19 @@ console.log(data);`,
 
 res = requests.get(
     "${base}/api/v1/otp/status",
-    params={"phone": "+919876543210"},
+    params={"phone": "+91XXXXXXXXXX"},
     headers={"x-api-key": os.environ["RELAY_API_KEY"]},
 )
 print(res.json())`,
       java: `HttpClient client = HttpClient.newHttpClient();
 HttpRequest req = HttpRequest.newBuilder()
-    .uri(URI.create("${base}/api/v1/otp/status?phone=%2B919876543210"))
+    .uri(URI.create("${base}/api/v1/otp/status?phone=%2B91XXXXXXXXXX"))
     .header("x-api-key", System.getenv("RELAY_API_KEY"))
     .GET()
     .build();
 HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
 System.out.println(res.body());`,
-      go: `req, _ := http.NewRequest("GET", "${base}/api/v1/otp/status?phone=%2B919876543210", nil)
+      go: `req, _ := http.NewRequest("GET", "${base}/api/v1/otp/status?phone=%2B91XXXXXXXXXX", nil)
 req.Header.Set("x-api-key", os.Getenv("RELAY_API_KEY"))
 res, _ := http.DefaultClient.Do(req)
 defer res.Body.Close()
@@ -717,7 +717,7 @@ export default function Docs() {
                 code={`{
   "type": "SEND_SMS",
   "requestId": "otp_9f42c7e1a803b112",
-  "phone": "+919876543210",
+  "phone": "+91XXXXXXXXXX",
   "message": "Your code is 482910. Valid for 5 min.",
   "deviceId": "676f12ab34cd56ef78901234"
 }`}

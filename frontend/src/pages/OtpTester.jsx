@@ -35,7 +35,7 @@ export default function OtpTester() {
 
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [phone, setPhone] = useState('+919876543210');
+  const [phone, setPhone] = useState('');
   const [ttlSeconds, setTtlSeconds] = useState(300);
   const [template, setTemplate] = useState(DEFAULT_OTP_TEMPLATE);
   const [otpCode, setOtpCode] = useState('');
@@ -62,7 +62,7 @@ export default function OtpTester() {
 
   const redactedCurl = useMemo(() => {
     const safeKey = maskApiKey(apiKey);
-    const num = phone.trim() || '+919876543210';
+    const num = phone.trim() || '+91XXXXXXXXXX';
 
     if (opId === 'send') {
       const body = JSON.stringify({ phone: num, ttlSeconds: Number(ttlSeconds), template }, null, 2);
@@ -91,6 +91,10 @@ export default function OtpTester() {
   const execute = async (targetOp = opId) => {
     if (!apiKey.trim()) {
       toast.warning('API key required', 'Enter an rly_live_... key in x-api-key.');
+      return;
+    }
+    if (targetOp !== 'relay-status' && !phone.trim()) {
+      toast.warning('Phone number required', 'Enter a recipient number like +91XXXXXXXXXX.');
       return;
     }
 
@@ -339,7 +343,7 @@ export default function OtpTester() {
                           type="tel"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          placeholder="+919876543210"
+                          placeholder="+91XXXXXXXXXX"
                           className="h-9 w-full rounded-md border border-[#E4E4E7] bg-white px-3 font-mono text-xs text-[#111111] outline-none focus:border-[#0F766E]"
                         />
                       </div>

@@ -115,7 +115,7 @@ const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/send', {
     'x-api-key': process.env.RELAY_API_KEY,
   },
   body: JSON.stringify({
-    phone: '+919876543210',
+    phone: '+91XXXXXXXXXX',
     ttlSeconds: 300,
     template: 'Your code is {{otp}}. Valid for {{minutes}} min.',
   }),
@@ -143,7 +143,7 @@ const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/verify', {
     'x-api-key': process.env.RELAY_API_KEY,
   },
   body: JSON.stringify({
-    phone: '+919876543210',
+    phone: '+91XXXXXXXXXX',
     otp: '482910',
   }),
 });
@@ -224,7 +224,7 @@ wss://relay-otp.onrender.com/ws/sms-device?key=<DEVICE_KEY>
 {
   "type": "SEND_SMS",
   "requestId": "otp_9f42c7e1a803b112",
-  "phone": "+919876543210",
+  "phone": "+91XXXXXXXXXX",
   "message": "Your code is 482910. Valid for 5 min.",
   "deviceId": "676f12ab34cd56ef78901234"
 }
