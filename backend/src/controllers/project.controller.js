@@ -57,7 +57,7 @@ export const createProject =async(req,res)=>{
  *- METHOD:GET
  *- list projects
  */
-export const listProject = async (req,res)=>{
+export const listProjects = async (req,res)=>{
     try{
     const userId=req.user?.id || req.user?._id;
     const projects=await projectModel.find({userId,isActive:true});
@@ -154,5 +154,5 @@ export const listProject = async (req,res)=>{
     return res.json({ apiKey: updated });
   } catch {
     return res.status(500).json({ error: 'Failed to revoke API key' });
-  }W
+  }
  }
