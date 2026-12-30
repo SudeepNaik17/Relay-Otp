@@ -1,111 +1,223 @@
-<div align="center">
-
 # Relay-Otp
 
-**Open-source, SIM-backed SMS OTP gateway for developers.**
-
-Send and verify short-lived SMS login codes directly through your own paired Android SIM over TLS WebSockets — with Redis TTL storage, HMAC-SHA256 hashing, and zero per-SMS aggregator markup.
+An open-source, self-hosted SMS OTP gateway that dispatches 6-digit verification codes through a paired Android phone SIM over WebSockets instead of a third-party SMS aggregator.
 
 <p>
-  <a href="https://relay-otp.vercel.app"><img src="https://img.shields.io/badge/Live%20Console-relay--otp.vercel.app-0F766E?style=flat-square" alt="Live Console" /></a>
-  <a href="https://relay-otp.vercel.app/docs"><img src="https://img.shields.io/badge/Docs-Read%20Reference-18181B?style=flat-square" alt="Documentation" /></a>
-  <a href="https://relay-otp.onrender.com/health"><img src="https://img.shields.io/badge/API-relay--otp.onrender.com-18181B?style=flat-square" alt="API Endpoint" /></a>
-  <a href="https://relay-otp.vercel.app/downloads/relay-otp.apk"><img src="https://img.shields.io/badge/Android%20APK-Download-0F766E?style=flat-square&logo=android&logoColor=white" alt="Download Android Relay APK" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0F766E?style=flat-square" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/CI-not%20configured-71717A?style=flat-square" alt="CI status: not configured" />
+  <img src="https://img.shields.io/badge/version-v1.0.0-0F766E?style=flat-square" alt="Version: v1.0.0" />
+  <a href="https://relay-otp.vercel.app"><img src="https://img.shields.io/badge/console-relay--otp.vercel.app-18181B?style=flat-square" alt="Hosted console" /></a>
+  <a href="https://relay-otp.onrender.com/health"><img src="https://img.shields.io/badge/API-relay--otp.onrender.com-18181B?style=flat-square" alt="Hosted API health" /></a>
 </p>
 
-<p>
-  <img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
-  <img src="https://img.shields.io/badge/Vite-6-20232A?style=flat-square&logo=vite&logoColor=646CFF" alt="Vite 6" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-20232A?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/Express-5-20232A?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
-  <img src="https://img.shields.io/badge/MongoDB-Mongoose-20232A?style=flat-square&logo=mongodb&logoColor=47A248" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/Redis-ioredis-20232A?style=flat-square&logo=redis&logoColor=DC382D" alt="Redis" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0F766E?style=flat-square" alt="MIT License" /></a>
-</p>
+> **Note:** Automated CI workflows are not set up yet; the CI badge above is a placeholder until added.
 
-[Live Website](https://relay-otp.vercel.app) · [Documentation](https://relay-otp.vercel.app/docs) · [Download Relay APK](https://relay-otp.vercel.app/downloads/relay-otp.apk) · [Report Bug](https://github.com/SudeepNaik17/Relay-Otp/issues)
-
-</div>
-
----
-
-## Overview
-
-Traditional SMS OTP providers charge per message, enforce complex sender approvals, and introduce third-party vendor lock-in. **Relay-Otp** replaces that middleman with an open-source self-relay architecture:
-
-1. Your backend calls `POST /api/v1/otp/send` with a project-scoped `x-api-key`.
-2. Express generates a 6-digit code, stores **only** its HMAC-SHA256 hash in Redis with a configurable TTL (`30–900s`), and dispatches a `SEND_SMS` frame.
-3. Your paired Android phone receives the frame over a persistent TLS WebSocket (`/ws/sms-device`) and sends the SMS through your own SIM plan.
-4. Verification uses constant-time comparison (`crypto.timingSafeEqual`), enforces a 5-attempt cap (`429`), and deletes valid codes immediately from Redis.
-
----
-
-## Live Services
-
-| Service | URL |
-| --- | --- |
-| **Web Console & Landing** | [https://relay-otp.vercel.app](https://relay-otp.vercel.app) |
-| **API Documentation** | [https://relay-otp.vercel.app/docs](https://relay-otp.vercel.app/docs) |
-| **Android Relay APK** | [https://relay-otp.vercel.app/downloads/relay-otp.apk](https://relay-otp.vercel.app/downloads/relay-otp.apk) |
-| **Backend REST API** | [https://relay-otp.onrender.com](https://relay-otp.onrender.com) |
-| **Health Check** | [https://relay-otp.onrender.com/health](https://relay-otp.onrender.com/health) |
-| **Relay WebSocket** | `wss://relay-otp.onrender.com/ws/sms-device` |
-
-> **Note:** The hosted backend runs on Render's free tier, so the first request after ~15 minutes of inactivity may take a few seconds to wake up.
+- **Hosted console:** https://relay-otp.vercel.app
+- **Hosted docs:** https://relay-otp.vercel.app/docs
+- **Hosted API:** https://relay-otp.onrender.com (`GET /health` returns `{ "ok": true }`)
+- **Relay WebSocket:** `wss://relay-otp.onrender.com/ws/sms-device`
+- **Android Relay APK download:** https://relay-otp.vercel.app/downloads/relay-otp.apk *(pre-built debug binary served from `frontend/public/downloads/relay-otp.apk`; Android source code is not in this repository)*
 
 ---
 
 ## Architecture
 
+This diagram reflects the actual runtime flow in `backend/server.js`, `backend/src/app.js`, `backend/src/controllers/*`, and `backend/src/ws/smsRelay.ws.js`.
+
 ```mermaid
 flowchart LR
-  A["Your App / Backend"] -->|"POST /api/v1/otp/send<br/>(x-api-key)"| B["Relay-Otp API<br/>(Express 5)"]
-  B -->|"HMAC-SHA256 hash + TTL"| C[("Redis")]
-  B -->|"Projects, Keys, Devices"| D[("MongoDB")]
-  B -->|"WebSocket SEND_SMS<br/>(/ws/sms-device)"| E["Android Relay APK"]
-  E -->|"Native SMS (Your SIM)"| F["Recipient Phone"]
+  subgraph ClientSide["Developer & End-User"]
+    Browser["Browser Console<br/>(React + Vite)"]
+    App["Your Backend / App"]
+    Phone["Android Phone<br/>(Relay-Otp APK)"]
+    Recipient["Recipient Phone<br/>(SMS)"]
+  end
+
+  subgraph Backend["Express 5 + ws (backend/server.js)"]
+    AuthAPI["/api/user<br/>Google ID Token → JWT Cookie"]
+    MgmtAPI["/api/projects & /api/devices<br/>(requireAuth cookie)"]
+    OtpAPI["/api/v1/otp<br/>(x-api-key HMAC check)"]
+    WS["/ws/sms-device<br/>In-memory Map(deviceId → ws)"]
+  end
+
+  subgraph Data["Persistence"]
+    Mongo[("MongoDB<br/>Users, Projects, ApiKeys,<br/>SmsDevices")]
+    Redis[("Redis<br/>otp:{projectId}:{phone}<br/>HMAC hash + TTL")]
+  end
+
+  Browser -->|"POST /api/user/google<br/>GET /api/user/me"| AuthAPI
+  Browser -->|"credentials: include"| MgmtAPI
+  App -->|"x-api-key: rly_live_..."| OtpAPI
+  AuthAPI --> Mongo
+  MgmtAPI --> Mongo
+  OtpAPI -->|"verify keyHash & device"| Mongo
+  OtpAPI -->|"set/get/del hashed OTP"| Redis
+  OtpAPI -->|"SEND_SMS JSON"| WS
+  WS <-->|"30s ping/pong & SMS_STATUS"| Phone
+  Phone -->|"Native SMS via SIM"| Recipient
 ```
 
 ---
 
-## Features
+## Repository Structure
 
-- **Google OAuth Console Auth** — Google-only sign-in backed by `google-auth-library` and `httpOnly` JWT session cookies (`7d`).
-- **Strict Separation of Resources** — Independent workflows for **Devices** (`/devices`), **Projects** (`/projects` & `/projects/:projectId`), and a read-only **API Keys** overview (`/api-keys`).
-- **QR Code Device Pairing** — Instant scannable QR code (`qrcode.react`) encoding `{ v: 1, wsUrl, key }`, PNG export, **Advanced / manual key** fallback, and automatic transition to a **Connected** state once the phone authenticates over WebSocket.
-- **Online Device Gate** — Project API key generation (`rly_live_...`) is safely gated (`409 Conflict`) until at least one Android relay device is online.
-- **Full CRUD Management** — Create, rename, and delete projects (cascades scoped keys); generate, revoke, and permanently delete API keys; pair, toggle active state, and remove devices (immediately closing the live socket).
-- **Carrier-Safe Templates** — Default message template `Your code is {{otp}}. Valid for {{minutes}} min.` with `{{otp}}` (primary), `{{code}}` (legacy alias), and `{{minutes}}` placeholders plus automatic fallback appending.
-- **Interactive API Runner** — Live workbench at `/otp-tester` with method/URL bar, masked `x-api-key`, live SMS preview, HTTP status badge, latency (`ms`) readout, raw response headers, redacted `cURL` export, and a **Check Relay Status** button.
-- **Multi-Language Documentation** — Clean editorial `/docs` with active scroll-spy TOC, dark code blocks, and a synced language dropdown (`cURL`, `Node.js`, `Python`, `Java`, `Go`).
+```text
+Relay-Otp/
+├── backend/
+│   ├── server.js                      # HTTP + WebSocket server startup
+│   └── src/
+│       ├── app.js                     # Express 5 app, CORS, cookie-parser, routes
+│       ├── config/
+│       │   ├── db.config.js           # Mongoose connect helper
+│       │   ├── google.config.js       # OAuth2Client singleton
+│       │   └── redis.config.js        # ioredis singleton (TLS if rediss://)
+│       ├── controllers/
+│       │   ├── auth.controller.js     # googleAuth, getCurrentUser, logout
+│       │   ├── otp.controller.js      # sendOtp, verifyOtp, getOtpStatus, getRelayStatus
+│       │   ├── project.controller.js  # Project & API key CRUD
+│       │   └── smsDevice.controller.js# Device pairing, listing, toggle, delete
+│       ├── middlewares/
+│       │   ├── apiKey.middleware.js   # x-api-key / Bearer rly_live_ guard
+│       │   └── auth.middleware.js     # httpOnly JWT cookie guard
+│       ├── models/                    # User, Project, ApiKey, SmsDevice, SupportTicket*
+│       ├── routes/                    # auth, project, smsDevice, otp
+│       ├── services/email.service.js  # Unused Nodemailer helper (see Limitations)
+│       └── ws/smsRelay.ws.js          # WebSocket upgrade auth, heartbeat, SMS_STATUS
+├── frontend/
+│   ├── public/downloads/relay-otp.apk # Served at /downloads/relay-otp.apk
+│   ├── vercel.json                    # SPA rewrite rule for React Router
+│   ├── vite.config.js                 # Dev proxy (/api, /ws → localhost:3000) + COOP header
+│   └── src/
+│       ├── api/client.js              # apiFetch (cookies) & otpFetch/otpRawRequest (x-api-key)
+│       ├── context/                   # AuthContext, DashboardContext, ToastContext
+│       ├── components/                # Layout, Sidebar, QR modal, OneTimeSecretModal, etc.
+│       └── pages/                     # Landing, Login, Register, Docs, Overview, Projects,
+│                                      # ProjectDetail, Devices, ApiKeys, OtpTester
+├── LICENSE                            # MIT License
+├── CONTRIBUTING.md
+└── SECURITY.md
+```
+
+*\*`supportTicket.model.js` is defined but has no routes or controller wired up.*
 
 ---
 
-## Quickstart (Hosted)
+## Prerequisites
 
-1. **Sign in** at [relay-otp.vercel.app](https://relay-otp.vercel.app) with Google.
-2. **Create a Project** under **Projects** (`POST /api/projects`).
-3. **Download & install** [relay-otp.apk](https://relay-otp.vercel.app/downloads/relay-otp.apk) on your Android phone, grant **SMS** and **Network** permissions, and disable battery restrictions.
-4. **Pair the device** under **Devices → Pair device**, then connect using **Scan QR**, **Upload QR** (PNG), or **Manual** (`wss://relay-otp.onrender.com/ws/sms-device` + `rly_dev_...` key).
-5. **Generate an API Key** inside **`/projects/:projectId`** (unlocked once your phone shows **Online**) and copy the one-time `rly_live_...` secret.
-6. **Send & verify** your first code in the **API Runner** (`/otp-tester`) or directly from your backend.
+- **Node.js** (ES modules `"type": "module"` used in both `backend/` and `frontend/`; Node 20+ recommended) and **npm**
+- **MongoDB** database connection URI (`MONGODB_URI`)
+- **Redis** instance connection URI (`REDIS_URL`, supports `redis://` and TLS `rediss://`)
+- **Google OAuth 2.0 Web Client ID** (Google Cloud Console) with your frontend origin in *Authorized JavaScript origins*
 
 ---
 
-## API Reference
+## Quickstart (Local Development)
 
-### OTP Gateway (`/api/v1/otp`)
+All commands below match the actual scripts in `backend/package.json` and `frontend/package.json`.
 
-All gateway routes authenticate with your project key via the `x-api-key` header.
+### 1. Clone the repository
 
-| Method | Endpoint | Online Required | Description |
+```bash
+git clone https://github.com/SudeepNaik17/Relay-Otp.git
+cd Relay-Otp
+```
+
+### 2. Install and configure the backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Edit `backend/.env` with your MongoDB, Redis, Google Client ID, JWT secret, and HMAC peppers, then run:
+
+```bash
+# Development (nodemon server.js)
+npm run dev
+
+# Production (node server.js)
+npm start
+```
+
+The server listens on `PORT` from `backend/.env` (falls back to `3001` in `server.js`, set to `3000` in `.env.example`). Verify with:
+
+```bash
+curl http://localhost:3000/health
+# {"ok":true}
+```
+
+### 3. Install and configure the frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+Set `VITE_GOOGLE_CLIENT_ID` in `frontend/.env` to match `GOOGLE_CLIENT_ID` in `backend/.env`.
+
+> **Local dev proxy note:** `frontend/vite.config.js` proxies `/api` and `/ws` to `http://localhost:3000`. If you leave `VITE_API_BASE_URL` blank locally, requests stay same-origin through Vite and cookies work without cross-origin configuration. If you set `VITE_API_BASE_URL=http://localhost:3000`, ensure `ALLOWED_ORIGINS` in `backend/.env` includes `http://localhost:5173`.
+
+```bash
+# Development server (http://localhost:5173)
+npm run dev
+
+# Production build & preview
+npm run build
+npm run preview
+```
+
+> **Physical Android phone on local Wi-Fi:** A phone cannot reach `localhost`. Set `VITE_WS_BASE_URL` to your machine's LAN IP (e.g. `ws://192.168.1.10:3000`) or use a `wss://` tunnel, or edit the WebSocket URL inside the QR pairing modal before scanning.
+
+---
+
+## Configuration / Environment Variables
+
+Documented by **variable name only** from `backend/.env.example`, `frontend/.env.example`, and code references. Never commit real `.env` files.
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Default in Code | Used In | Purpose |
+| --- | :---: | --- | --- | --- |
+| `PORT` | No | `3001` | `backend/server.js` | HTTP/WebSocket listen port (`3000` in `.env.example`) |
+| `NODE_ENV` | Recommended | — | `auth.controller.js` | When `'production'`, sets auth cookie `secure: true` and `sameSite: 'none'` |
+| `MONGODB_URI` | Yes | — | `config/db.config.js` | MongoDB connection string |
+| `REDIS_URL` | Yes | — | `config/redis.config.js` | Redis URI (`rediss://` enables `tls: {}`) |
+| `JWT_SECRET` | Yes | — | `auth.controller.js`, `auth.middleware.js` | Signing/verifying 7-day console session JWTs |
+| `GOOGLE_CLIENT_ID` | Yes | — | `config/google.config.js`, `auth.controller.js` | Google OAuth 2.0 audience for ID token verification |
+| `API_KEY_PEPPER` | Recommended | Falls back to `DEVICE_KEY_PEPPER` or `''` | `apiKey.middleware.js`, `project.controller.js` | HMAC-SHA256 pepper for `rly_live_...` API keys |
+| `DEVICE_KEY_PEPPER` | Recommended | `''` | `smsDevice.controller.js`, `smsRelay.ws.js` | HMAC-SHA256 pepper for `rly_dev_...` device keys |
+| `OTP_PEPPER` | Recommended | `''` | `otp.controller.js` | HMAC-SHA256 pepper for `phone:otp` digests in Redis |
+| `ALLOWED_ORIGINS` | No | `http://localhost:5173` | `backend/src/app.js` | Comma-separated CORS origins allowed with `credentials: true` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Unused | `587` (port) | `services/email.service.js` | Referenced by an unimported email helper; `nodemailer` is not installed |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Required | Default in Code | Used In | Purpose |
+| --- | :---: | --- | --- | --- |
+| `VITE_API_BASE_URL` | No | `''` (same-origin proxy; displays `http://localhost:3000`) | `src/api/client.js` | Backend HTTP origin (e.g. `https://relay-otp.onrender.com`) |
+| `VITE_WS_BASE_URL` | No | Derived from `VITE_API_BASE_URL` or `http://localhost:3000` | `src/api/client.js` | WebSocket origin encoded into device pairing QR codes |
+| `VITE_GOOGLE_CLIENT_ID` | Yes | `''` | `src/api/client.js`, `GoogleAuthButton.jsx` | Public Google OAuth Web Client ID |
+
+---
+
+## API Overview
+
+### Gateway Endpoints (`/api/v1/otp`)
+
+Authenticate with `x-api-key: rly_live_...` (or `Authorization: Bearer rly_live_...`).
+
+| Method | Endpoint | Requires Online Device | Behavior |
 | --- | --- | :---: | --- |
-| `GET` | `/api/v1/otp/relay-status` | No | Check relay connectivity (`online`, `onlineCount`, device summaries) |
-| `POST` | `/api/v1/otp/send` | Yes (`503`) | Generate and dispatch a 6-digit code (`202 Accepted`) |
-| `POST` | `/api/v1/otp/verify` | No | Verify a code with timing-safe comparison (max 5 attempts) |
-| `GET` | `/api/v1/otp/status?phone=...` | No | Read active code status, attempts, and remaining TTL |
+| `GET` | `/api/v1/otp/relay-status` | No | Returns `{ online, onlineCount, devices: [{ deviceId, label, lastSeenAt, isActive }] }` |
+| `POST` | `/api/v1/otp/send` | Yes (`503`) | Body: `{ phone, ttlSeconds = 300, template }`. Generates 6-digit code, returns `202` with `{ requestId, expiresInSeconds, deviceId }` |
+| `POST` | `/api/v1/otp/verify` | No | Body: `{ phone, otp }`. Deletes Redis key on match (`200 { valid: true, requestId }`); returns `400` on wrong/expired code, `429` at 5 attempts |
+| `GET` | `/api/v1/otp/status?phone=...` | No | Returns `{ requestId, status, attempts, expiresInSeconds }`, or `404 { status: "EXPIRED_OR_MISSING" }` |
 
-#### Send Code (`POST /api/v1/otp/send`)
+Example using Node.js `fetch`:
 
 ```js
 const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/send', {
@@ -121,266 +233,69 @@ const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/send', {
   }),
 });
 
-const data = await res.json();
-console.log(res.status, data);
+console.log(res.status, await res.json());
 ```
 
-```json
-{
-  "requestId": "otp_9f42c7e1a803b112",
-  "expiresInSeconds": 300,
-  "deviceId": "676f12ab34cd56ef78901234"
-}
-```
+### Console Endpoints (JWT Cookie Auth)
 
-#### Verify Code (`POST /api/v1/otp/verify`)
-
-```js
-const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/verify', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'x-api-key': process.env.RELAY_API_KEY,
-  },
-  body: JSON.stringify({
-    phone: '+91XXXXXXXXXX',
-    otp: '482910',
-  }),
-});
-
-const data = await res.json();
-console.log(data);
-```
-
-```json
-{
-  "valid": true,
-  "requestId": "otp_9f42c7e1a803b112"
-}
-```
-
-#### Check Relay Status (`GET /api/v1/otp/relay-status`)
-
-```js
-const res = await fetch('https://relay-otp.onrender.com/api/v1/otp/relay-status', {
-  headers: {
-    'x-api-key': process.env.RELAY_API_KEY,
-  },
-});
-
-const data = await res.json();
-console.log(data);
-```
-
-```json
-{
-  "online": true,
-  "onlineCount": 1,
-  "devices": [
-    {
-      "deviceId": "676f12ab34cd56ef78901234",
-      "label": "redmik50i",
-      "lastSeenAt": "2026-12-29T17:45:00.000Z",
-      "isActive": true
-    }
-  ]
-}
-```
-
-### Console Routes (Cookie Auth)
-
-| Group | Routes |
-| --- | --- |
-| **Auth** (`/api/user`) | `POST /google`, `GET /me`, `POST /logout` |
-| **Projects** (`/api/projects`) | `GET /`, `POST /`, `PATCH /:projectId`, `DELETE /:projectId` |
-| **API Keys** (`/api/projects/:projectId/keys`) | `GET /`, `POST /`, `DELETE /:keyId` (revoke), `DELETE /:keyId/permanent` (delete) |
-| **Devices** (`/api/devices`) | `GET /`, `POST /pair`, `PATCH /:deviceId/active`, `DELETE /:deviceId` |
-
-### Error Codes
-
-| Status | Meaning | Common Cause |
-| :---: | --- | --- |
-| `400` | Bad Request | Missing/invalid input, expired code, or incorrect code |
-| `401` | Unauthorized | Missing, invalid, or revoked `rly_live_...` key or session cookie |
-| `403` | Forbidden | Project is inactive or missing |
-| `404` | Not Found | Expired/missing code on `/status`, or project/device not found |
-| `409` | Conflict | No online Android relay when creating a project API key |
-| `429` | Too Many Requests | Exceeded 5 failed verify attempts for the current code |
-| `503` | Service Unavailable | No open Android relay WebSocket socket available on `/send` |
+- **Auth (`/api/user`):** `POST /google`, `GET /me`, `POST /logout`
+- **Projects (`/api/projects`):** `GET /`, `POST /`, `PATCH /:projectId`, `DELETE /:projectId` (cascades scoped `ApiKey` deletion)
+- **API Keys (`/api/projects/:projectId/keys`):** `GET /`, `POST /` (returns `409` if no online device), `DELETE /:keyId` (revoke), `DELETE /:keyId/permanent` (hard delete)
+- **Devices (`/api/devices`):** `GET /`, `POST /pair`, `PATCH /:deviceId/active`, `DELETE /:deviceId` (closes open WebSocket)
 
 ---
 
-## WebSocket Relay Protocol
+## Security & Threat Model
 
-Android relay devices authenticate during the HTTP upgrade request:
+This section documents what the code **actually** does today, including known gaps.
 
-```text
-wss://relay-otp.onrender.com/ws/sms-device?key=<DEVICE_KEY>
-```
+### Implemented Controls
 
-**Server → Device (`SEND_SMS`):**
+- **OTP generation & storage (`otp.controller.js`):** Codes are generated with `crypto.randomInt(100000, 1000000)` and stored in Redis as `HMAC-SHA256(OTP_PEPPER, "${phone}:${otp}")` with `EX ttl` clamped between `30` and `900` seconds. Plaintext OTPs are never written to Redis or MongoDB.
+- **Timing-safe comparisons:** Both `verifyOtp` (`otp.controller.js`) and `requireApiKey` (`apiKey.middleware.js`) compare hex digests using `crypto.timingSafeEqual`.
+- **Single-use & attempt cap:** Successful verification deletes `otp:${projectId}:${phone}` from Redis immediately. Failed attempts increment `attempts`; once `attempts >= 5`, verification returns `429`.
+- **Hashed keys & one-time display:** `rly_live_...` API keys and `rly_dev_...` device keys use 24 random bytes (`crypto.randomBytes(24).toString('hex')`). Only a 16-character prefix and HMAC-SHA256 hash are persisted.
+- **Console authentication (`auth.controller.js`, `auth.middleware.js`):** Google ID tokens are verified server-side via `google-auth-library` with `email_verified` enforced. Session JWTs expire in 7 days and are issued in `httpOnly` cookies (`secure: true`, `sameSite: 'none'` in production).
+- **WebSocket guardrails (`smsRelay.ws.js`):** Upgrade requires an active `deviceKeyHash` match in MongoDB; `maxPayload` is capped at 64 KB; ping/pong heartbeats run every 30s; newer sockets close prior ones (`4001`); deleted devices close active sockets (`4002`).
+- **Response hygiene:** `GET /api/v1/otp/relay-status` strips hashes/tokens; the frontend API Runner keeps `x-api-key` in memory only and redacts keys in generated `cURL` snippets.
 
-```json
-{
-  "type": "SEND_SMS",
-  "requestId": "otp_9f42c7e1a803b112",
-  "phone": "+91XXXXXXXXXX",
-  "message": "Your code is 482910. Valid for 5 min.",
-  "deviceId": "676f12ab34cd56ef78901234"
-}
-```
+### Known Gaps & Risks in Current Code
 
-**Device → Server (`SMS_STATUS`):**
+Be aware of these before running Relay-Otp in production:
 
-```json
-{
-  "type": "SMS_STATUS",
-  "requestId": "otp_9f42c7e1a803b112",
-  "status": "SENT"
-}
-```
+1. **Plaintext OTP in transit to device:** The rendered SMS body (including the plaintext 6-digit code) is sent over the WebSocket to the Android device as JSON (`SEND_SMS`). Security depends on TLS (`wss://`) and a trusted, uncompromised phone.
+2. **Silent empty-string pepper fallbacks:** `API_KEY_PEPPER`, `DEVICE_KEY_PEPPER`, and `OTP_PEPPER` default to `''` if unset (`apiKey.middleware.js`, `project.controller.js`, `smsDevice.controller.js`, `smsRelay.ws.js`, `otp.controller.js`). `API_KEY_PEPPER` also silently falls back to `DEVICE_KEY_PEPPER`. Always set three distinct, high-entropy peppers.
+3. **Device key in WebSocket query string:** `/ws/sms-device?key=<DEVICE_KEY>` passes the secret in the URL query string, which may be recorded by reverse proxies, CDN logs, or load balancers.
+4. **No HTTP rate limiting on `/send` or `/api/user/google`:** Calling `POST /api/v1/otp/send` repeatedly overwrites the Redis record (resetting `attempts` to `0`) and can cause SMS pumping / carrier quota exhaustion.
+5. **Non-atomic Redis attempt counter:** `verifyOtp` uses `get` → increment in JS → `set`, allowing concurrent requests to race past the 5-attempt cap.
+6. **Disabling a device does not close its open socket:** `toggleDeviceActive` sets `isOnline: false` in MongoDB without calling `disconnectDeviceSocket(deviceId)` (unlike `deleteDevice`).
+7. **Single-instance WebSocket map:** `socketsByDeviceId` is an in-memory `Map`. Multi-instance horizontal deployments will fail to locate sockets attached to other Node processes.
+8. **Missing HTTP hardening & validation:** No `helmet` security headers, no phone-number format regex/validation beyond `.trim()`, and no CSRF token beyond CORS origin checks on `sameSite: 'none'` cookies.
+9. **Opaque Android binary:** `frontend/public/downloads/relay-otp.apk` (~34 MB) is a pre-built debug APK without accompanying Android source code or published checksums in this repository. Inspect/rebuild your own Android relay client before using it for sensitive production traffic.
+10. **Unawaited/swallowed DB startup error:** `connectDB()` in `db.config.js` catches and logs connection errors without rethrowing, so `server.js` may start listening even if MongoDB failed to connect.
 
-- Heartbeat pings run every **30 seconds**; max frame size is **64 KB**.
-- Reconnecting with the same device key closes the previous socket with code `4001`.
-- Removing a device via `DELETE /api/devices/:deviceId` closes its socket with code `4002`.
+See [SECURITY.md](./SECURITY.md) for reporting instructions and a deployment hardening checklist.
 
 ---
 
-## Local Development
+## Limitations / Non-Goals
 
-### Prerequisites
-
-- **Node.js** 18+
-- **MongoDB** URI (Atlas or local)
-- **Redis** URL (`redis://` or TLS `rediss://`)
-- **Google OAuth 2.0 Web Client ID** (Google Cloud Console)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/SudeepNaik17/Relay-Otp.git
-cd Relay-Otp
-```
-
-### 2. Configure & start the backend
-
-```bash
-cd backend
-npm install
-```
-
-Create `backend/.env`:
-
-```env
-PORT=3000
-NODE_ENV=development
-MONGODB_URI=mongodb+srv://...
-REDIS_URL=rediss://...
-JWT_SECRET=your-long-random-secret
-GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-API_KEY_PEPPER=your-api-key-pepper
-DEVICE_KEY_PEPPER=your-device-key-pepper
-OTP_PEPPER=your-otp-pepper
-ALLOWED_ORIGINS=http://localhost:5173
-```
-
-Start the API + WebSocket server:
-
-```bash
-npm run dev
-```
-
-### 3. Configure & start the frontend
-
-```bash
-cd ../frontend
-npm install
-```
-
-Create `frontend/.env` (see `frontend/.env.example`):
-
-```env
-VITE_API_BASE_URL=http://localhost:3000
-VITE_WS_BASE_URL=ws://localhost:3000
-VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-```
-
-> **Testing on a physical phone locally?** Set `VITE_WS_BASE_URL` to your PC's LAN IP (e.g., `ws://192.168.1.10:3000`) or use an HTTPS/WSS tunnel (Cloudflare Tunnel / ngrok), since `localhost` on Android points to the phone itself.
-
-Start Vite:
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:5173`. Add `http://localhost:5173` under **Authorized JavaScript origins** in Google Cloud Console.
-
----
-
-## Repository Structure
-
-```text
-Relay-Otp/
-├── backend/
-│   ├── server.js                    # HTTP + WebSocket server bootstrap
-│   └── src/
-│       ├── app.js                   # Express 5 app, CORS, cookies, routes
-│       ├── config/                  # MongoDB, Redis, Google OAuth clients
-│       ├── controllers/             # Auth, Projects, API Keys, Devices, OTP
-│       ├── middlewares/             # JWT cookie auth & x-api-key guards
-│       ├── models/                  # Mongoose schemas
-│       ├── routes/                  # /api/user, /api/projects, /api/devices, /api/v1/otp
-│       └── ws/smsRelay.ws.js        # /ws/sms-device WebSocket relay & heartbeat
-└── frontend/
-    ├── vercel.json                  # SPA rewrite rules for React Router
-    ├── public/downloads/            # Serves /downloads/relay-otp.apk
-    └── src/
-        ├── api/client.js            # Cookie-auth + x-api-key fetch helpers
-        ├── components/              # Sidebar, Header, QR Modal, Secret Modal, CodeBlock
-        ├── context/                 # Auth, Dashboard, Toast providers
-        └── pages/                   # Landing, Login, Register, Docs, Overview,
-                                     # Projects, ProjectDetail, Devices, ApiKeys, OtpTester
-```
-
----
-
-## Security Model
-
-- **Zero plaintext secrets** — `rly_live_...` API keys, `rly_dev_...` device keys, and OTPs are stored solely as peppered **HMAC-SHA256** digests.
-- **Timing-safe verification** — All API key and OTP hash comparisons use `crypto.timingSafeEqual`.
-- **One-time display** — Raw API keys and device pairing keys are returned only on creation and never retrievable again.
-- **Cookie-based console auth** — `httpOnly` JWT cookies (`secure: true`, `sameSite: 'none'` in production behind `trust proxy`).
-- **Brute-force protection** — Redis-backed 5-attempt verification cap (`429`) and automatic TTL expiry (`30–900s`).
-- **Redacted outputs** — Relay status responses never expose hashes or tokens; API Runner `cURL` exports mask `x-api-key` automatically.
-
----
-
-## Self-Hosting & Deployment
-
-- **Backend (Render / VPS / Railway):** Deploy `backend/` as a persistent Web Service (do **not** use serverless functions — `/ws/sms-device` requires long-lived WebSocket connections). Set `NODE_ENV=production` and `ALLOWED_ORIGINS` to your frontend domain(s).
-- **Frontend (Vercel / Netlify):** Deploy `frontend/` with the included `vercel.json` SPA rewrite and set `VITE_API_BASE_URL`, `VITE_WS_BASE_URL`, and `VITE_GOOGLE_CLIENT_ID`.
+- **Not a bulk marketing SMS platform** — intended for low-to-moderate volume transactional login codes over personal/dedicated SIMs.
+- **No delivery guarantee or SLA** — carrier spam filters, SIM balance/packs, Doze/MIUI background killing, and Render free-tier sleep can delay or drop SMS.
+- **No automated tests, linter, or CI yet** — neither `backend/` nor `frontend/` includes test or lint scripts today.
+- **Single-channel live delivery** — `backend/src/services/email.service.js` is not imported anywhere and `nodemailer` is not installed in `backend/package.json`.
+- **Android APK source is outside this repo** — this repository contains only the backend API, WebSocket relay, and React web console.
+- **No horizontal scaling out of the box** — requires sticky routing or a Redis pub/sub adapter to replace the in-memory `socketsByDeviceId` map.
+- **No support ticket API** — `backend/src/models/supportTicket.model.js` exists without routes or UI.
 
 ---
 
 ## Contributing
 
-Relay-Otp is an **open-source project** — contributions, bug reports, and feature ideas are welcome!
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feat/your-feature`)
-3. Commit your changes (`git commit -m "Add your feature"`)
-4. Push to your fork and open a **Pull Request**
-
-Please open an [issue](https://github.com/SudeepNaik17/Relay-Otp/issues) first for major changes or architectural discussions.
+Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, PR workflow, and repository conventions before opening a pull request.
 
 ---
 
 ## License
 
-This project is open source under the [MIT License](./LICENSE).
-
----
-
-<div align="center">
-  Built with Express 5, MongoDB, Redis, React, Vite, and Tailwind CSS.
-</div>
+Licensed under the [MIT License](./LICENSE). *(Note: `backend/package.json` currently still lists `"license": "ISC"`.)*
