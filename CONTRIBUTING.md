@@ -1,6 +1,6 @@
 # Contributing to Relay-Otp
 
-Thanks for your interest in contributing to Relay-Otp! Bug reports, documentation improvements, security hardening, and feature pull requests are all welcome.
+Thanks for your interest in contributing to Relay-Otp! Bug reports, documentation improvements, security hardening, and feature pull requests are all welcome. For general support or questions, reach out at [sudeepnaik801@gmail.com](mailto:sudeepnaik801@gmail.com).
 
 ## Local Development Setup
 

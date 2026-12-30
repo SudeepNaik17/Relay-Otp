@@ -290,9 +290,11 @@ See [SECURITY.md](./SECURITY.md) for reporting instructions and a deployment har
 
 ---
 
-## Contributing
+## Contributing & Support
 
 Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, PR workflow, and repository conventions before opening a pull request.
+
+For questions or support, open a [GitHub Issue](https://github.com/SudeepNaik17/Relay-Otp/issues) or email [sudeepnaik801@gmail.com](mailto:sudeepnaik801@gmail.com). For security vulnerabilities, see [SECURITY.md](./SECURITY.md).
 
 ---
 

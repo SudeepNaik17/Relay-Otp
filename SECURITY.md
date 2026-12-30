@@ -18,7 +18,7 @@ Relay-Otp is currently maintained at version **v1.0.0** on the `main` branch.
 Please report vulnerabilities privately using either:
 
 1. **GitHub Security Advisories (preferred):** Open a private advisory at `https://github.com/SudeepNaik17/Relay-Otp/security/advisories/new`.
-2. **Email:** `<security@example.com>` *(replace with your real monitored security contact email before launch)*.
+2. **Email:** [sudeepnaik801@gmail.com](mailto:sudeepnaik801@gmail.com)
 
 When reporting, please include:
 
